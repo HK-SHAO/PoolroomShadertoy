@@ -1,6 +1,6 @@
 # Third-party notices
 
-The GPLv3 release applies to the original material in this standalone project. The following incorporated portions retain their MIT terms. The license text is also included in the corresponding shader tabs so the notices accompany copies pasted into Shadertoy.
+The GPLv3 release applies to the standalone shaders and documentation. The following incorporated portions retain their MIT terms. The license text is also included in the corresponding shader tabs so the notices accompany copies pasted into Shadertoy.
 
 | Work                                                                                                                    | Notice                                    | Shipped in                   |
 | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------- |
@@ -34,3 +34,9 @@ SOFTWARE.
 _We Wish You a Merry Christmas_ is a traditional English carol from the West Country. The included VOXPOOL Music Box arrangement follows the traditional melody in Arthur Warrell’s 1935 edition and uses new accompaniment. The included arrangement is distributed under GPLv3 with permission. Sound synthesizes the performance on the GPU. [University of Bristol Special Collections](https://www.bristol.ac.uk/news/2017/december/we-wish-merry-christmas.html)
 
 The scene credits [this Shadertoy work](https://www.shadertoy.com/view/wfyBRy) as visual inspiration.
+
+## VOXPOOL artwork
+
+The nine default map covers and the poster are by HK-SHAO and come from the [official VOXPOOL site](https://shao.fun/voxpool/). The site's original images are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The covers were resized and re-encoded as WebP. The poster is the site's original web export. The VOXPOOL wordmarks identify the original project.
+
+The README lead image is a 3840 × 2160 offline capture of the built-in Poolrooms map in the original WebGPU renderer. It uses the default cover camera, 64 temporal samples, and no display filter.
