@@ -45,7 +45,7 @@ Swim through nine maps in [the original VOXPOOL](https://shao.fun/voxpool), buil
 
 ## Run in Shadertoy
 
-The Shadertoy port opens with a 114-second camera tour. Move, look, or click to take over. Three feedback buffers render procedural tiles, volumetric clouds, and water optics. A soft music box plays Erik Satie’s *Gymnopédie No. 1*. See the [rendering notes](docs/rendering.md) and [editable MIDI score](music/README.md).
+The Shadertoy port opens with a 57-second camera tour. Move, look, or click to take over. Three feedback buffers render procedural tiles, volumetric clouds, and water optics. A soft music box plays Erik Satie’s *Gymnopédie No. 1*. See the [rendering notes](docs/rendering.md) and [editable MIDI score](music/README.md).
 
 1. Open [a new shader](https://www.shadertoy.com/new). Add **Common**, **Buffer A**, **Buffer B**, and **Buffer C**. Add **Sound** for music.
 2. Paste each entire source file into its tab and wire the inputs as shown below.

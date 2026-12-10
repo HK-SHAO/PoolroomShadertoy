@@ -359,6 +359,7 @@ float repoLensState(vec3 eye, float state, bool enabled) {
 
 const int TOUR_KEYS = 16;
 const float TOUR_DURATION = 114.21;
+const float TOUR_SPEED = 2.0;
 const vec4 TOUR_POSE[TOUR_KEYS] = vec4[](
     vec4(4.0, 1.38, -24.0, 0.0),
     vec4(3.95, 1.44, -19.0, -0.12),
@@ -482,7 +483,7 @@ vec4 repoControlFrame(int slot, bool atlasReady) {
     bool touring = !restore || !tourState || tour.y == 1.0;
     bool leftTour = touring && (keys != 0u || pointerDown) && restore && atlasReady;
     if (leftTour) touring = false;
-    float clock = touring && restore && tourState ? mod(tour.x + dt, TOUR_DURATION) : 0.0;
+    float clock = touring && restore && tourState ? mod(tour.x + TOUR_SPEED * dt, TOUR_DURATION) : 0.0;
     if (touring) {
         float pitch;
         vec4 pose = tourPose(clock, pitch);
