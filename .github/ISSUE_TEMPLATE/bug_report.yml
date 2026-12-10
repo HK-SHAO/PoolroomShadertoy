@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a rendering, compilation, playback, or input problem.
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the approximate tour time or the camera position if it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Observed and expected results
+      description: Attach a capture or paste the first shader compiler error when available.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: List the repository revision, browser and version, OS, GPU, backend, viewport size, and sampler filter.
+    validations:
+      required: true

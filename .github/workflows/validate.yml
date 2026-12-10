@@ -1,0 +1,29 @@
+name: Validate shaders
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  glsl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install glslang
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive=glslang-16.7.0-linux-x86_64-release.tar.gz
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$archive" "https://github.com/KhronosGroup/glslang/releases/download/16.7.0/$archive"
+          printf '%s  %s\n' d0b5b4e5c49555481787cbe609dc1852e5b3c2c077d2ff2c1c1286f2d8697b9c "$archive" | sha256sum --check
+          tar -xzf "$archive" bin/glslang
+      - name: Validate GLSL ES 3.00
+        run: node tools/validate-shaders.mjs "$RUNNER_TEMP/bin/glslang"
+      - name: Verify Sound tables
+        run: node tools/pack-sound.mjs --check

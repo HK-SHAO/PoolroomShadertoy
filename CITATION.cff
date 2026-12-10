@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: If you cite this project, you can use the following metadata.
+title: Poolrooms for Shadertoy
+type: software
+authors:
+  - name: HK-SHAO
+license: GPL-3.0-only

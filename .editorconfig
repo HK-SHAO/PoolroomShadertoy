@@ -1,0 +1,14 @@
+root = true
+
+[*.{cff,glsl,md,mjs,yml}]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.glsl]
+indent_style = space
+indent_size = 4
+
+[*.{cff,mjs,yml}]
+indent_style = space
+indent_size = 2

@@ -1,0 +1,15 @@
+name: Feature request
+description: Propose an improvement to the scene, shader, controls, or documentation.
+body:
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+      description: Describe what you would like to do and how the current behavior gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Examples or constraints
+      description: Include relevant images, device limits, or compatibility needs if known.
