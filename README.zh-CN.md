@@ -30,7 +30,7 @@
 
 ## 导入 Shadertoy
 
-1. 打开 [Shadertoy 新建页](https://www.shadertoy.com/new)，添加 **Common**、**Buffer A**、**Buffer B** 和 **Buffer C** 页签。想听配乐的话，再添加 **Sound**。
+1. 打开 [Shadertoy 新建页](https://www.shadertoy.com/new)，添加 **Common**、**Buffer A**、**Buffer B** 和 **Buffer C** 页签。
 2. 把各个源文件的完整内容粘贴到对应页签，并按下表设置输入。
 3. 编译后重置播放时间。要听到配乐，须先开启扬声器，再重置一次。
 

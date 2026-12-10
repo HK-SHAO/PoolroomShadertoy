@@ -30,7 +30,7 @@ This is a Shadertoy port of the Poolrooms map from [VOXPOOL](https://shao.fun/vo
 
 ## Run in Shadertoy
 
-1. Open [a new shader](https://www.shadertoy.com/new) and add the **Common**, **Buffer A**, **Buffer B**, and **Buffer C** tabs. Add **Sound** if you want music.
+1. Open [a new shader](https://www.shadertoy.com/new) and add the **Common**, **Buffer A**, **Buffer B**, and **Buffer C** tabs.
 2. Paste each source file into its tab and set the inputs as listed below.
 3. Compile and reset the playback time. To hear the soundtrack, enable the speaker and reset once more.
 
