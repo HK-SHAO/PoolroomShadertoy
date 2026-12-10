@@ -45,7 +45,7 @@
 
 ## 导入 Shadertoy
 
-Shadertoy 移植版打开后会播放约 114 秒的循环运镜。按移动或转向键、点击画面，即可接管镜头。三个反馈缓冲区实时生成瓷砖、体积云和水面光路，八音盒由 GPU 合成。详见[渲染说明](docs/rendering.md)和[可编辑的 MIDI 乐谱](music/README.md)。
+Shadertoy 移植版打开后会播放约 114 秒的循环运镜。按移动或转向键、点击画面，即可接管镜头。三个反馈缓冲区实时生成瓷砖、体积云和水面光路，GPU 合成的柔音八音盒演奏萨蒂的《第一号吉诺佩蒂》。详见[渲染说明](docs/rendering.md)和[可编辑的 MIDI 乐谱](music/README.md)。
 
 1. 打开 [Shadertoy 新建页](https://www.shadertoy.com/new)，添加 **Common**、**Buffer A**、**Buffer B** 和 **Buffer C**。如需配乐，再添加 **Sound**。
 2. 将各文件的完整内容粘贴到对应页签，按下表配置输入。
@@ -60,7 +60,7 @@ Shadertoy 移植版打开后会播放约 114 秒的循环运镜。按移动或�
 | Image    | [image.glsl](image.glsl)       | Buffer C  | Buffer B  |           |           |
 | Sound    | [sound.glsl](sound.glsl)       |           |           |           |           |
 
-Buffer 输入设为 **Linear / Clamp**，Keyboard 设为 **Nearest / Clamp**。关闭 **VFlip**，空白输入留空。更新时一起替换全部页签并重置播放。若从旧的四缓冲版本升级，请移除 Buffer D。
+Buffer 输入设为 **Linear / Clamp**，Keyboard 设为 **Nearest / Clamp**。关闭 **VFlip**，空白输入留空。更新时一起替换全部页签并重置播放。
 
 ## 控制
 

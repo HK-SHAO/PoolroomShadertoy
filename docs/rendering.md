@@ -16,7 +16,7 @@ The atlas stores opaque and water occupancy in compact voxel columns. Indirect l
 | Buffer B | Updates the camera and controls. Gathers caustics, reduces exposure samples, and progressively fills the volumetric cloud atlas. |
 | Buffer C | Traces view and optical rays and accumulates radiance and soft shadows with surface-aware reprojection.                          |
 | Image    | Applies water film on emergence, exposure, white balance, GT tone mapping, and sRGB encoding.                                    |
-| Sound    | Synthesizes the 60-second stereophonic music-box loop.                                                                           |
+| Sound    | Synthesizes the 90-second stereo music-box loop.                                                                                |
 
 The player reads the previous frame’s history in the feedback passes. Buffer A and B reset their atlases when the viewport changes. Buffer C stores linear radiance in RGB and surface and shadow history in alpha. It rejects mismatched history across water crossings. Underwater views at 1.5 million pixels or more trace a checkerboard sample pattern and reconstruct in Image.
 
@@ -24,7 +24,7 @@ The player reads the previous frame’s history in the feedback passes. Buffer A
 
 The figures below are from a local browser harness running the shipped pass order and `RGBA32F` feedback at fixed camera poses. They describe this Windows machine and Chromium build, with a dry and a submerged view sampled after the caches settled. GPU times are for the rendering passes and exclude presentation overhead.
 
-The gallery contains actual 1920×1080 WebGL 2 renders on the RTX 4070 Laptop. The entrance corridor used ANGLE D3D11. The other views used ANGLE Vulkan. The social preview crops the colonnade image to 1280×640.
+The Shadertoy screenshots were captured at 1920×1080 on the RTX 4070 Laptop. The entrance corridor used ANGLE D3D11. The other views used ANGLE Vulkan.
 
 | Hardware and backend                | Resolution | Rendering time                      |
 | ----------------------------------- | ---------- | ----------------------------------- |

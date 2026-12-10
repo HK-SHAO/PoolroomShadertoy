@@ -1,7 +1,9 @@
-# Music source
+# Gymnopédie No. 1
 
-[`we-wish-you-a-merry-christmas.mid`](we-wish-you-a-merry-christmas.mid) is the editable MIDI for the VOXPOOL Music Box arrangement of the traditional English carol. The melody reference is Arthur Warrell’s 1935 edition. The included arrangement is distributed under the [project license](../LICENSE). [University of Bristol Special Collections](https://www.bristol.ac.uk/news/2017/december/we-wish-merry-christmas.html)
+[Editable MIDI](gymnopedie-no1.mid) for Erik Satie’s 1888 composition. The loop uses the first 39 bars of VOXPOOL’s music-box arrangement, based on the [public-domain Mutopia edition](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37).
 
-Edit the MIDI in a sequencer and export a Standard MIDI File in format 0 or 1 with ticks-per-quarter-note timing. Note onsets must fit within the 60-second loop. The synthesizer uses the score’s onsets and velocities, and a repeated strike on the same tine damps the preceding strike. The inline `CAROL_VOICES` table in [`sound.glsl`](../sound.glsl) contains the room coefficients for each supported pitch.
+The 90-second loop carries the closing chord’s decay into the opening. Shadertoy’s 180-second playback window contains two passes. Reset playback to hear them again.
 
-Run `node tools/pack-sound.mjs` from the repository root to rebuild the event and lookup tables. Run `node tools/pack-sound.mjs --check` to verify the checked-in tables.
+Export edits as a Standard MIDI File in format 0 or 1 with ticks-per-quarter-note timing. Start notes within the loop and keep enough space for their decay. Sound uses note onsets and velocities. Repeated strikes damp the preceding note on the same tine.
+
+Run `node tools/pack-sound.mjs` to rebuild the note and lookup tables. Run `node tools/pack-sound.mjs --check` to verify them.

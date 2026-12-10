@@ -31,7 +31,7 @@ SOFTWARE.
 
 ## Music and inspiration
 
-_We Wish You a Merry Christmas_ is a traditional English carol from the West Country. The included VOXPOOL Music Box arrangement follows the traditional melody in Arthur Warrell’s 1935 edition and uses new accompaniment. The included arrangement is distributed under GPLv3 with permission. Sound synthesizes the performance on the GPU. [University of Bristol Special Collections](https://www.bristol.ac.uk/news/2017/december/we-wish-merry-christmas.html)
+Erik Satie’s _Gymnopédie No. 1_ (1888) uses the first pass of the VOXPOOL music-box arrangement. The MIDI was adapted from Evin Robertson’s public-domain [Mutopia Project score](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37), based on the Dover edition.
 
 The scene credits [this Shadertoy work](https://www.shadertoy.com/view/wfyBRy) as visual inspiration.
 

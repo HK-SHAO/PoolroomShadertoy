@@ -45,7 +45,7 @@ Swim through nine maps in [the original VOXPOOL](https://shao.fun/voxpool), buil
 
 ## Run in Shadertoy
 
-The Shadertoy port opens with a 114-second camera tour. Move, look, or click to take over. Three feedback buffers render procedural tiles, volumetric clouds, and water optics. The music box plays on the GPU. See the [rendering notes](docs/rendering.md) and [editable MIDI score](music/README.md).
+The Shadertoy port opens with a 114-second camera tour. Move, look, or click to take over. Three feedback buffers render procedural tiles, volumetric clouds, and water optics. A soft music box plays Erik Satie’s *Gymnopédie No. 1*. See the [rendering notes](docs/rendering.md) and [editable MIDI score](music/README.md).
 
 1. Open [a new shader](https://www.shadertoy.com/new). Add **Common**, **Buffer A**, **Buffer B**, and **Buffer C**. Add **Sound** for music.
 2. Paste each entire source file into its tab and wire the inputs as shown below.
@@ -60,7 +60,7 @@ The Shadertoy port opens with a 114-second camera tour. Move, look, or click to 
 | Image    | [image.glsl](image.glsl)       | Buffer C  | Buffer B  |           |           |
 | Sound    | [sound.glsl](sound.glsl)       |           |           |           |           |
 
-Use **Linear / Clamp** for buffer inputs and **Nearest / Clamp** for the keyboard. Set **VFlip** to off and leave blank inputs disconnected. When updating an existing shader, replace every tab together and reset playback. Remove Buffer D if upgrading from an older four-buffer setup.
+Use **Linear / Clamp** for buffer inputs and **Nearest / Clamp** for the keyboard. Set **VFlip** to off and leave blank inputs disconnected. When updating an existing shader, replace every tab together and reset playback.
 
 ## Controls
 

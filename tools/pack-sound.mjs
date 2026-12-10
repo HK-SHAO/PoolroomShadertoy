@@ -84,6 +84,7 @@ function midiStrikes(bytes) {
     }
   }
 
+  if (offset !== bytes.length) throw Error("Unexpected data after MIDI tracks");
   tempoChanges.sort((a, b) => a.tick - b.tick);
   strikes.sort((a, b) => a.tick - b.tick);
   let segment = 0;
@@ -112,56 +113,69 @@ if (args.length && (args.length !== 1 || args[0] !== "--check")) {
 }
 
 const shader = new URL("../sound.glsl", import.meta.url);
-const score = new URL("../music/we-wish-you-a-merry-christmas.mid", import.meta.url);
+const score = new URL("../music/gymnopedie-no1.mid", import.meta.url);
 const [raw, midi] = await Promise.all([readFile(shader, "utf8"), readFile(score)]);
 const source = raw.replaceAll("\r\n", "\n");
-const period = Number(source.match(/const int CAROL_PERIOD = (\d+);/)?.[1]);
-const begin = source.indexOf("const CarolNote CAROL[");
-const end = source.indexOf("const CarolVoice CAROL_VOICES[");
-if (!period || begin < 0 || end <= begin) throw Error("Missing Sound table markers");
 
-const timescale = 10000;
-const release = 0.03;
-const pitches = Array.from(source.slice(end).matchAll(/CarolVoice\((\d+), vec4\(/g), ([, pitch]) =>
-  Number(pitch),
-);
+function soundConstant(name) {
+  const expression = new RegExp(`const (?:float|int|uint) ${name} = ([0-9.]+)u?;`);
+  const value = Number(source.match(expression)?.[1]);
+  if (!Number.isFinite(value) || value <= 0) throw Error(`Invalid Sound constant ${name}`);
+  return value;
+}
+
+const period = soundConstant("SOUND_PERIOD");
+const timescale = soundConstant("SOUND_TICKS_PER_SECOND");
+const release = soundConstant("SOUND_RELEASE_TICKS");
+const decays = soundConstant("SOUND_DECAYS");
+const tickField = 2 ** soundConstant("SOUND_TICK_BITS");
+const periodTicks = period * timescale;
+const begin = source.indexOf("const uvec2 SOUND_NOTES[");
+const end = source.indexOf("int soundFrame(", begin);
+if (begin < 0 || end <= begin || periodTicks >= tickField) throw Error("Invalid Sound table layout");
+
 const strikes = midiStrikes(midi);
 if (!strikes.length) throw Error("The MIDI score is empty");
-const previousByPitch = new Map();
 const notes = strikes.map(({ time, pitch, velocity }) => {
-  const voice = pitches.indexOf(pitch);
-  if (voice < 0) throw Error(`MIDI pitch ${pitch} needs a voice entry in sound.glsl`);
-  if (Math.round(time * timescale) >= period * timescale)
-    throw Error("The MIDI score exceeds the Sound loop");
-  const lifetime = 7 * Math.min(1.45, Math.max(0.75, 1.05 * 2 ** ((60 - pitch) / 48)));
-  const previous = previousByPitch.get(pitch);
-  if (previous && time + release < previous.time + previous.lifetime) previous.damp = time;
-  const note = { time, velocity, voice, lifetime, damp: Infinity };
-  previousByPitch.set(pitch, note);
-  return note;
+  const onset = Math.round(time * timescale);
+  if (onset >= periodTicks) throw Error("A MIDI note starts outside the Sound loop");
+  const decay = Math.min(1.45, Math.max(0.75, 1.05 * 2 ** ((60 - pitch) / 48)));
+  return { onset, pitch, velocity, length: Math.ceil(decay * decays * timescale) };
 });
 
-const entries = notes.map(
-  ({ time, damp, voice, velocity }) =>
-    `CarolNote(${Math.round(time * timescale)}, ${Number.isFinite(damp) ? Math.round(damp * timescale) : -1}, ${voice}, ${velocity})`,
-);
-const buckets = Array.from({ length: period * 2 }, (_, bucket) => {
-  const from = bucket / 2 - 0.001;
-  const to = (bucket + 1) / 2 + 0.001;
-  const active = notes.flatMap(({ time, lifetime, damp }, index) =>
-    time <= to && Math.min(damp + release, time + lifetime) >= from ? [index] : [],
-  );
-  const start = active[0] ?? 0;
-  const words = [0, 0];
-  for (const index of active) {
-    const bit = index - start;
-    if (bit >= 64) throw Error(`Sound bucket ${bucket} spans more than 64 notes`);
-    words[bit >> 5] |= 1 << (bit & 31);
+for (const sequence of Map.groupBy(notes, (note) => note.pitch).values()) {
+  for (const [index, note] of sequence.entries()) {
+    const next = sequence[index + 1]?.onset ?? sequence[0].onset + periodTicks;
+    note.length = Math.min(note.length, next - note.onset + release);
   }
-  return `uvec3(${start}u, ${words.map((word) => `0x${(word >>> 0).toString(16)}u`).join(", ")})`;
+}
+
+const hex = (word) => `0x${(word >>> 0).toString(16)}u`;
+const entries = notes.map(
+  ({ onset, pitch, length, velocity }) =>
+    `uvec2(${hex(onset + pitch * tickField)}, ${hex(length + velocity * tickField)})`,
+);
+const adjacentCycles = [...notes, ...notes].map(({ onset, length }, absoluteIndex) => {
+  const index = absoluteIndex - notes.length;
+  const start = index < 0 ? onset - periodTicks : onset;
+  return { index, start, end: start + length };
+});
+const margin = timescale / 1000;
+const buckets = Array.from({ length: period }, (_, second) => {
+  const from = second * timescale - margin;
+  const to = (second + 1) * timescale + margin;
+  const active = adjacentCycles.flatMap(({ index, start, end }) => start <= to && end >= from ? [index] : []);
+  const base = active[0] ?? 0;
+  let mask = 0;
+  for (const index of active) {
+    const bit = index - base;
+    if (bit >= 32) throw Error(`Sound bucket ${second} spans more than 32 notes`);
+    mask |= 1 << bit;
+  }
+  return `uvec2(${(base + notes.length) % notes.length}u, ${hex(mask)})`;
 });
 
-const packed = `${source.slice(0, begin)}${table("CarolNote", "CAROL", entries, 4)}\n\n${table("uvec3", "CAROL_BUCKETS", buckets, 3)}\n\n${source.slice(end)}`;
+const packed = `${source.slice(0, begin)}${table("uvec2", "SOUND_NOTES", entries, 4)}\n\n${table("uvec2", "SOUND_BUCKETS", buckets, 4)}\n\n${source.slice(end)}`;
 if (args[0] === "--check") {
   if (source !== packed) throw Error("Sound tables are stale. Run node tools/pack-sound.mjs.");
 } else if (source !== packed) {

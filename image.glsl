@@ -2,19 +2,13 @@
 SPDX-FileCopyrightText: 2025 Polyphony Digital Inc.
 SPDX-License-Identifier: GPL-3.0-only AND MIT
 
-Update: Pre-calculated data has been removed,
-reducing code by 70%, while maintaining the same
-visual effects and adding a looping animation.
-Compilation speed has also been increased by 4 times!
-
 Inspired by https://www.shadertoy.com/view/wfyBRy
 Project VOXPOOL: https://shao.fun/voxpool
 
 Explore a sunlit voxel poolroom with rippling water,
-volumetric clouds, and a music-box rendition
-of “We Wish You a Merry Christmas.”
+volumetric clouds and Erik Satie’s Gymnopédie No. 1.
 
-Click the preview to focus and enable sound.
+Click the preview to focus. Enable the speaker for music.
 Move with WASD or the arrow keys.
 Drag with the left mouse button or use IJKL to look.
 Hold Shift to sprint.

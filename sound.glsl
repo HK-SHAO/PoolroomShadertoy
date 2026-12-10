@@ -4,223 +4,156 @@
 precision highp float;
 precision highp int;
 
-const int CAROL_PERIOD = 60;
-const float CAROL_LEVEL = 0.94;
-const float CAROL_TAU = 6.283185307179586;
-const uint CAROL_PLUCK_STREAM = 0x9e3779b8u;
+const int SOUND_PERIOD = 90;
+const int SOUND_TICKS_PER_SECOND = 5000;
+const int SOUND_RELEASE_TICKS = 150;
+const float SOUND_DECAYS = 5.5;
+const uint SOUND_TICK_BITS = 19u;
+const uint SOUND_TICK_MASK = (1u << SOUND_TICK_BITS) - 1u;
+const float SOUND_TAU = 6.283185307179586;
 
-// We Wish You a Merry Christmas, traditional. Score from the VOXPOOL Music Box edition.
-struct CarolNote {
-    int onset;
-    int damp;
-    int voice;
-    int velocity;
-};
-
-struct CarolVoice {
-    int pitch;
-    vec4 reflection;
-};
-
-const CarolNote CAROL[184] = CarolNote[](
-    CarolNote(750, 60150, 14, 74), CarolNote(6150, -1, 3, 39), CarolNote(6150, 11550, 17, 83), CarolNote(11550, 16950, 17, 71),
-    CarolNote(14250, 38550, 18, 74), CarolNote(16950, 54750, 8, 32), CarolNote(16950, 52050, 17, 72), CarolNote(19650, 54750, 16, 67),
-    CarolNote(22350, -1, 6, 39), CarolNote(22350, 27750, 15, 81), CarolNote(27750, 81750, 10, 32), CarolNote(27750, 33150, 15, 71),
-    CarolNote(33150, 92550, 15, 70), CarolNote(38550, 103350, 4, 38), CarolNote(38550, 43950, 18, 84), CarolNote(43950, 49350, 18, 71),
-    CarolNote(46650, 70950, 19, 75), CarolNote(49350, -1, 7, 28), CarolNote(49350, 84450, 18, 72), CarolNote(52050, 87150, 17, 67),
-    CarolNote(54750, 108750, 8, 41), CarolNote(54750, 114150, 16, 81), CarolNote(60150, -1, 11, 32), CarolNote(60150, 65550, 14, 71),
-    CarolNote(65550, 97950, 14, 69), CarolNote(70950, 92550, 5, 38), CarolNote(70950, 76350, 19, 85), CarolNote(76350, 81750, 19, 72),
-    CarolNote(79050, -1, 20, 76), CarolNote(81750, -1, 10, 28), CarolNote(81750, -1, 19, 72), CarolNote(84450, 108750, 18, 70),
-    CarolNote(87150, 168150, 1, 38), CarolNote(87150, 119550, 17, 83), CarolNote(92550, -1, 5, 32), CarolNote(92550, 103350, 15, 72),
-    CarolNote(97950, 100650, 14, 64), CarolNote(100650, 130350, 14, 66), CarolNote(103350, 184350, 4, 38), CarolNote(103350, -1, 15, 80),
-    CarolNote(108750, 135750, 8, 36), CarolNote(108750, -1, 18, 83), CarolNote(114150, -1, 13, 27), CarolNote(114150, 151950, 16, 74),
-    CarolNote(119550, -1, 3, 46), CarolNote(119550, 135750, 17, 85), CarolNote(124950, 146550, 12, 32), CarolNote(130350, 184350, 14, 67),
-    CarolNote(135750, 189750, 8, 36), CarolNote(135750, 141150, 17, 79), CarolNote(141150, 146550, 17, 72), CarolNote(146550, 178950, 12, 30),
-    CarolNote(146550, 168150, 17, 70), CarolNote(151950, -1, 2, 38), CarolNote(151950, 162750, 16, 80), CarolNote(157350, -1, 11, 29),
-    CarolNote(162750, 173550, 16, 69), CarolNote(168150, -1, 1, 38), CarolNote(168150, 211350, 17, 80), CarolNote(173550, -1, 16, 74),
-    CarolNote(178950, -1, 12, 30), CarolNote(178950, 232950, 15, 70), CarolNote(184350, 232950, 4, 37), CarolNote(184350, 222150, 14, 79),
-    CarolNote(189750, 211350, 8, 30), CarolNote(195150, 205950, 18, 71), CarolNote(200550, -1, 5, 36), CarolNote(200550, -1, 19, 83),
-    CarolNote(205950, 208650, 18, 71), CarolNote(208650, 238350, 18, 69), CarolNote(211350, 216750, 8, 29), CarolNote(211350, 214050, 17, 72),
-    CarolNote(214050, 249150, 17, 69), CarolNote(216750, 238350, 8, 39), CarolNote(216750, -1, 21, 81), CarolNote(222150, 293950, 10, 30),
-    CarolNote(222150, 227550, 14, 74), CarolNote(227550, 230250, 14, 62), CarolNote(230250, 266950, 14, 66), CarolNote(232950, 304750, 4, 39),
-    CarolNote(232950, 288550, 15, 80), CarolNote(238350, 283150, 8, 36), CarolNote(238350, 280450, 18, 83), CarolNote(243750, 299350, 13, 28),
-    CarolNote(243750, 285850, 16, 75), CarolNote(249150, 272350, 3, 46), CarolNote(249150, 272350, 17, 88), CarolNote(253200, 280450, 12, 33),
-    CarolNote(266950, 326350, 14, 74), CarolNote(272350, -1, 3, 42), CarolNote(272350, 277750, 17, 85), CarolNote(277750, 283150, 17, 73),
-    CarolNote(280450, 347950, 12, 32), CarolNote(280450, 304750, 18, 76), CarolNote(283150, 342550, 8, 30), CarolNote(283150, 318250, 17, 75),
-    CarolNote(285850, 320950, 16, 70), CarolNote(288550, -1, 6, 42), CarolNote(288550, 293950, 15, 84), CarolNote(293950, 358750, 10, 32),
-    CarolNote(293950, 299350, 15, 73), CarolNote(299350, -1, 13, 28), CarolNote(299350, 358750, 15, 72), CarolNote(304750, 369550, 4, 41),
-    CarolNote(304750, 310150, 18, 86), CarolNote(310150, -1, 9, 32), CarolNote(310150, 315550, 18, 73), CarolNote(312850, 337150, 19, 77),
-    CarolNote(315550, -1, 7, 30), CarolNote(315550, 350650, 18, 75), CarolNote(318250, 353350, 17, 70), CarolNote(320950, -1, 0, 41),
-    CarolNote(320950, 380350, 16, 84), CarolNote(326350, -1, 11, 30), CarolNote(326350, 331750, 14, 73), CarolNote(331750, 364150, 14, 71),
-    CarolNote(337150, -1, 5, 39), CarolNote(337150, 342550, 19, 87), CarolNote(342550, 374950, 8, 33), CarolNote(342550, 347950, 19, 75),
-    CarolNote(345250, -1, 20, 78), CarolNote(347950, 393850, 12, 30), CarolNote(347950, -1, 19, 75), CarolNote(350650, 374950, 18, 72),
-    CarolNote(353350, 434350, 1, 41), CarolNote(353350, 385750, 17, 85), CarolNote(358750, -1, 10, 32), CarolNote(358750, 369550, 15, 75),
-    CarolNote(364150, 366850, 14, 66), CarolNote(366850, 396550, 14, 68), CarolNote(369550, 450550, 4, 41), CarolNote(369550, -1, 15, 82),
-    CarolNote(374950, 389800, 8, 36), CarolNote(374950, -1, 18, 85), CarolNote(380350, 428950, 13, 27), CarolNote(380350, 418150, 16, 76),
-    CarolNote(385750, -1, 3, 46), CarolNote(385750, 401950, 17, 87), CarolNote(389800, 401950, 8, 33), CarolNote(393850, 407350, 12, 32),
-    CarolNote(396550, 450550, 14, 70), CarolNote(401950, 455950, 8, 38), CarolNote(401950, 407350, 17, 81), CarolNote(407350, 445150, 12, 32),
-    CarolNote(407350, 412750, 17, 75), CarolNote(412750, 434350, 17, 72), CarolNote(418150, -1, 2, 42), CarolNote(418150, 428950, 16, 82),
-    CarolNote(423550, -1, 11, 32), CarolNote(428950, -1, 13, 27), CarolNote(428950, 439750, 16, 71), CarolNote(434350, -1, 1, 39),
-    CarolNote(434350, 477550, 17, 82), CarolNote(439750, 472150, 10, 33), CarolNote(439750, -1, 16, 76), CarolNote(445150, 488350, 12, 30),
-    CarolNote(445150, 499150, 15, 72), CarolNote(450550, 499150, 4, 39), CarolNote(450550, 488350, 14, 81), CarolNote(455950, 482950, 8, 32),
-    CarolNote(461350, 472150, 18, 73), CarolNote(466750, -1, 5, 39), CarolNote(466750, -1, 19, 85), CarolNote(472150, -1, 10, 32),
-    CarolNote(472150, 474850, 18, 73), CarolNote(474850, 504605, 18, 71), CarolNote(477550, 480250, 17, 75), CarolNote(480250, 516725, 17, 71),
-    CarolNote(482950, 504605, 8, 42), CarolNote(482950, -1, 21, 84), CarolNote(488350, 521043, 12, 33), CarolNote(488350, 493750, 14, 76),
-    CarolNote(493750, 496450, 14, 65), CarolNote(496450, -1, 14, 68), CarolNote(499150, -1, 4, 41), CarolNote(499150, -1, 15, 82),
-    CarolNote(504605, 516725, 8, 37), CarolNote(504605, -1, 18, 85), CarolNote(510445, -1, 13, 28), CarolNote(510445, -1, 16, 77),
-    CarolNote(516725, -1, 8, 32), CarolNote(516725, -1, 3, 47), CarolNote(516725, -1, 17, 90), CarolNote(521043, -1, 12, 32)
+// Erik Satie, Gymnopédie No. 1. VOXPOOL arrangement after Mutopia Project no. 37.
+const uvec2 SOUND_NOTES[227] = uvec2[](
+    uvec2(0x1580005u, 0x1a058eau), uvec2(0x2100eebu, 0x1282cb3u), uvec2(0x1d80eecu, 0x1285943u), uvec2(0x1f00efau, 0x1285950u),
+    uvec2(0x1302be7u, 0x1a859dau), uvec2(0x1c83af2u, 0x13059f7u), uvec2(0x2103b08u, 0x1302d2fu), uvec2(0x1e83b09u, 0x1305a02u),
+    uvec2(0x1585859u, 0x1b05a21u), uvec2(0x1d86799u, 0x13059ecu), uvec2(0x21067a1u, 0x1302d54u), uvec2(0x1f067b4u, 0x13059dfu),
+    uvec2(0x130852bu, 0x1b85984u), uvec2(0x1c89453u, 0x1385930u), uvec2(0x210945fu, 0x1382d19u), uvec2(0x1e89475u, 0x138591fu),
+    uvec2(0x158b1e4u, 0x1c0587fu), uvec2(0x210c0e2u, 0x1402ca9u), uvec2(0x1d8c0efu, 0x1405837u), uvec2(0x270c0fau, 0x2482ca0u),
+    uvec2(0x1f0c0fdu, 0x1405840u), uvec2(0x288cf8fu, 0x258534au), uvec2(0x130de19u, 0x1c857c3u), uvec2(0x278de39u, 0x26855bbu),
+    uvec2(0x1c8ecedu, 0x14057a9u), uvec2(0x210ecf5u, 0x1402c3eu), uvec2(0x1e8ecfeu, 0x14057bbu), uvec2(0x270ed04u, 0x27856fau),
+    uvec2(0x248fb77u, 0x2881dc4u), uvec2(0x15909cdu, 0x1c8579bu), uvec2(0x23909f9u, 0x298603bu), uvec2(0x1d91890u, 0x14857ceu),
+    uvec2(0x211189du, 0x1482c11u), uvec2(0x24918a5u, 0x2a85d7du), uvec2(0x1f118a7u, 0x14857cdu), uvec2(0x25126fbu, 0x2a85c26u),
+    uvec2(0x1313546u, 0x1c8580du), uvec2(0x229356au, 0x298630cu), uvec2(0x1c94400u, 0x1485863u), uvec2(0x2114418u, 0x1481d77u),
+    uvec2(0x1e94423u, 0x1485856u), uvec2(0x15960d2u, 0x1c858dau), uvec2(0x21160f9u, 0x2580f5eu), uvec2(0x2116fc1u, 0x1482ca3u),
+    uvec2(0x1d96fc8u, 0x14858f7u), uvec2(0x1f16fdeu, 0x14858efu), uvec2(0x1318cbdu, 0x1c85955u), uvec2(0x1c99bcdu, 0x14059b2u),
+    uvec2(0x2119bceu, 0x1402cf1u), uvec2(0x1e99be3u, 0x14059b4u), uvec2(0x159b916u, 0x1c05a91u), uvec2(0x1d9c829u, 0x1405a4fu),
+    uvec2(0x211c829u, 0x1402d6cu), uvec2(0x1f1c837u, 0x1405a5du), uvec2(0x131e57cu, 0x1b859b5u), uvec2(0x1c9f4e9u, 0x13858e2u),
+    uvec2(0x211f4ffu, 0x1382d81u), uvec2(0x1e9f501u, 0x13858ecu), uvec2(0x15a1311u, 0x1b05733u), uvec2(0x1da21e2u, 0x13056f6u),
+    uvec2(0x21221eau, 0x1302bebu), uvec2(0x1f221feu, 0x13056e6u), uvec2(0x2722200u, 0x2382bf1u), uvec2(0x28a3059u, 0x240534au),
+    uvec2(0x1323e9bu, 0x1a85681u), uvec2(0x27a3ecbu, 0x24055bbu), uvec2(0x1ca4d35u, 0x1305688u), uvec2(0x2124d3fu, 0x1302b8du),
+    uvec2(0x1ea4d57u, 0x1305677u), uvec2(0x2724d5bu, 0x24856fau), uvec2(0x24a5b8eu, 0x2581d5eu), uvec2(0x15a69aeu, 0x1a0902eu),
+    uvec2(0x23a69d2u, 0x258603bu), uvec2(0x2127836u, 0x1282b90u), uvec2(0x1da7842u, 0x128726fu), uvec2(0x1f2784eu, 0x1286d95u),
+    uvec2(0x24a7856u, 0x260480cu), uvec2(0x2528678u, 0x2705c26u), uvec2(0x1329486u, 0x1a09af9u), uvec2(0x22a94b0u, 0x268630cu),
+    uvec2(0x1caa327u, 0x1282be7u), uvec2(0x212a330u, 0x1282bf6u), uvec2(0x1eaa338u, 0x1282befu), uvec2(0x152bfa8u, 0x1a09247u),
+    uvec2(0x24abfccu, 0x2585d7du), uvec2(0x1cace78u, 0x12875cau), uvec2(0x212ce90u, 0x1282c89u), uvec2(0x1eace91u, 0x1286f2eu),
+    uvec2(0x11aeb6fu, 0x1a89bc3u), uvec2(0x272eb95u, 0x24856fau), uvec2(0x1dafa7cu, 0x1302d1au), uvec2(0x212fa83u, 0x130676fu),
+    uvec2(0x1f2fa98u, 0x13059b8u), uvec2(0x14317c2u, 0x1b02d50u), uvec2(0x20317f3u, 0x2386a77u), uvec2(0x1db2700u, 0x1302d43u),
+    uvec2(0x1bb270au, 0x130793du), uvec2(0x143447cu, 0x1b89690u), uvec2(0x21b53aau, 0x13865f3u), uvec2(0x1db53adu, 0x138726fu),
+    uvec2(0x1f353bau, 0x1382d8fu), uvec2(0x133711bu, 0x1c05a0cu), uvec2(0x1ab8096u, 0x1c07ccbu), uvec2(0x1cb809cu, 0x1402d9du),
+    uvec2(0x1f380b3u, 0x1406d95u), uvec2(0x10b9ed2u, 0x1c89bc3u), uvec2(0x22b9f02u, 0x250630cu), uvec2(0x1cbada3u, 0x14075cau),
+    uvec2(0x203adaau, 0x1402c41u), uvec2(0x1e3adb4u, 0x14070cbu), uvec2(0x23badc6u, 0x2583a95u), uvec2(0x243bc30u, 0x2684965u),
+    uvec2(0x133ca91u, 0x1c82c11u), uvec2(0x263cab7u, 0x2785987u), uvec2(0x203d955u, 0x1482c1fu), uvec2(0x1dbd959u, 0x1482c2du),
+    uvec2(0x1bbd969u, 0x1482c27u), uvec2(0x253d96du, 0x2801d66u), uvec2(0x23be7c5u, 0x2882c38u), uvec2(0x133f60cu, 0x1c82c3fu),
+    uvec2(0x253f63du, 0x2982c40u), uvec2(0x19404d5u, 0x1c88251u), uvec2(0x20404deu, 0x1486a77u), uvec2(0x1dc04f0u, 0x148726fu),
+    uvec2(0x1bc04fau, 0x148793du), uvec2(0x24404ffu, 0x2a05ed9u), uvec2(0x23c1367u, 0x2a8603bu), uvec2(0x13421b5u, 0x1c82cacu),
+    uvec2(0x25421e7u, 0x2a84a4bu), uvec2(0x184309du, 0x1c82cc3u), uvec2(0x1a4309du, 0x1c87e9cu), uvec2(0x1cc30aeu, 0x1482cc2u),
+    uvec2(0x1f430c7u, 0x1482cc0u), uvec2(0x1344dcbu, 0x1c82d08u), uvec2(0x1845ccau, 0x1c88623u), uvec2(0x1cc5cdau, 0x1402d04u),
+    uvec2(0x1f45cf1u, 0x1406d95u), uvec2(0x1b45cf7u, 0x1407b01u), uvec2(0x2546b9cu, 0x2505963u), uvec2(0x1347a3du, 0x1c02d13u),
+    uvec2(0x2647a58u, 0x2585953u), uvec2(0x1cc8948u, 0x1402cfau), uvec2(0x20c8958u, 0x14068f0u), uvec2(0x1e4895au, 0x1402d03u),
+    uvec2(0x26c896bu, 0x260583eu), uvec2(0x27c9823u, 0x27055bbu), uvec2(0x134a6bau, 0x1b82cbeu), uvec2(0x28ca6e5u, 0x270534au),
+    uvec2(0x1ccb5acu, 0x1385806u), uvec2(0x204b5b8u, 0x1382c8cu), uvec2(0x1e4b5c7u, 0x13870cbu), uvec2(0x244b5cdu, 0x2805ed9u),
+    uvec2(0x254c469u, 0x2881e01u), uvec2(0x134d2e2u, 0x1b02c2eu), uvec2(0x264d315u, 0x2805987u), uvec2(0x194e1a5u, 0x1b08251u),
+    uvec2(0x204e1aeu, 0x1306a77u), uvec2(0x1dce1c0u, 0x130726fu), uvec2(0x1bce1cau, 0x130793du), uvec2(0x254e1d4u, 0x2681d6fu),
+    uvec2(0x23cf032u, 0x250603bu), uvec2(0x134fe7au, 0x1a82ba8u), uvec2(0x254feadu, 0x2304934u), uvec2(0x1850d0au, 0x1a82c0eu),
+    uvec2(0x1a50d0au, 0x1a87e9cu), uvec2(0x1cd0d1cu, 0x1302c0bu), uvec2(0x1f50d33u, 0x1302c0cu), uvec2(0x135298cu, 0x1a09af9u),
+    uvec2(0x1853882u, 0x1a08623u), uvec2(0x1cd3891u, 0x12857b6u), uvec2(0x1f538a9u, 0x1286d95u), uvec2(0x1b538afu, 0x1287b01u),
+    uvec2(0x255474bu, 0x2285c26u), uvec2(0x14555dfu, 0x1a08388u), uvec2(0x27d5605u, 0x22855bbu), uvec2(0x2056478u, 0x1286a77u),
+    uvec2(0x1dd647bu, 0x12857bdu), uvec2(0x21d648eu, 0x12865f3u), uvec2(0x15580e6u, 0x1a09247u), uvec2(0x275811au, 0x27056fau),
+    uvec2(0x1cd8fb1u, 0x12875cau), uvec2(0x2158fc6u, 0x1282c68u), uvec2(0x1ed8fd5u, 0x12858c7u), uvec2(0x11dac91u, 0x1a89bc3u),
+    uvec2(0x23dacb4u, 0x2781e2eu), uvec2(0x215bb98u, 0x1305987u), uvec2(0x1ddbba2u, 0x130726fu), uvec2(0x22dbbaau, 0x2782cfbu),
+    uvec2(0x1f5bbb5u, 0x1306d95u), uvec2(0x23dca4cu, 0x278603bu), uvec2(0x145d8d1u, 0x1b02d30u), uvec2(0x24dd8feu, 0x2802d26u),
+    uvec2(0x205e7e6u, 0x1306a77u), uvec2(0x1ede806u, 0x1302d1eu), uvec2(0x22de80fu, 0x1302d28u), uvec2(0x255e811u, 0x2802d1cu),
+    uvec2(0x265f6c0u, 0x2802d1au), uvec2(0x146056bu, 0x1b82d13u), uvec2(0x24e058eu, 0x2885d7du), uvec2(0x1ce147cu, 0x1382ceeu),
+    uvec2(0x2161489u, 0x1381e20u), uvec2(0x1ee148eu, 0x1386f2eu), uvec2(0x2561497u, 0x2885c26u), uvec2(0x22e14a1u, 0x1384a1cu),
+    uvec2(0x2662344u, 0x2805987u), uvec2(0x14631e8u, 0x1c09690u), uvec2(0x2163213u, 0x278585cu), uvec2(0x17e40d1u, 0x1c08816u),
+    uvec2(0x1ce40d4u, 0x14075cau), uvec2(0x1f640f9u, 0x1400f27u), uvec2(0x1a64f65u, 0x1c07e9cu), uvec2(0x1de4f6fu, 0x140726fu),
+    uvec2(0x21e4f80u, 0x14065f3u), uvec2(0x1f64f8au, 0x1403aedu), uvec2(0x16e5e01u, 0x1c82c4fu), uvec2(0x2465e24u, 0x2505ed9u),
+    uvec2(0x1be5e25u, 0x140793du), uvec2(0x22e5e27u, 0x2502c45u), uvec2(0x1e65e29u, 0x25070cbu), uvec2(0x2065e30u, 0x2506a77u),
+    uvec2(0x13689aeu, 0x1c8809fu), uvec2(0x19689b4u, 0x1c88251u), uvec2(0x16e89bau, 0x1c88c13u), uvec2(0x22e89d6u, 0x258630cu),
+    uvec2(0x21689d9u, 0x2586378u), uvec2(0x25689e1u, 0x2585c26u), uvec2(0x1f689e1u, 0x258637fu)
 );
 
-const uvec3 CAROL_BUCKETS[120] = uvec3[](
-    uvec3(0u, 0x1u, 0x0u), uvec3(0u, 0x7u, 0x0u), uvec3(0u, 0x1fu, 0x0u),
-    uvec3(0u, 0xfbu, 0x0u), uvec3(0u, 0x3f3u, 0x0u), uvec3(0u, 0xff3u, 0x0u),
-    uvec3(0u, 0x1df3u, 0x0u), uvec3(0u, 0x75f3u, 0x0u), uvec3(0u, 0xf5e3u, 0x0u),
-    uvec3(0u, 0x7b5e3u, 0x0u), uvec3(0u, 0x3f35e3u, 0x0u), uvec3(0u, 0x3f35a3u, 0x0u),
-    uvec3(0u, 0xff3503u, 0x0u), uvec3(1u, 0xff9a81u, 0x0u), uvec3(1u, 0x3bf9a81u, 0x0u),
-    uvec3(1u, 0xfbf1a81u, 0x0u), uvec3(1u, 0x7dbf1a81u, 0x0u), uvec3(1u, 0xf9bd1881u, 0x1u),
-    uvec3(1u, 0xf9b91881u, 0x7u), uvec3(8u, 0x1ff17221u, 0x0u), uvec3(8u, 0xfff07221u, 0x0u),
-    uvec3(17u, 0x1f3f839u, 0x0u), uvec3(17u, 0x7f3b831u, 0x0u), uvec3(17u, 0x1ff3b821u, 0x0u),
-    uvec3(17u, 0x3ff2b821u, 0x0u), uvec3(17u, 0x3ff2b821u, 0x0u), uvec3(22u, 0x3ff95c1u, 0x0u),
-    uvec3(28u, 0x3ffc57u, 0x0u), uvec3(29u, 0x3ef62bu, 0x0u), uvec3(29u, 0xeef629u, 0x0u),
-    uvec3(29u, 0x3ccf629u, 0x0u), uvec3(29u, 0x7ccb629u, 0x0u), uvec3(32u, 0x1f996c5u, 0x0u),
-    uvec3(32u, 0x7b996c5u, 0x0u), uvec3(34u, 0x3ea6511u, 0x0u), uvec3(34u, 0xfaa6511u, 0x0u),
-    uvec3(38u, 0x3fa8651u, 0x0u), uvec3(44u, 0x1fea11u, 0x0u), uvec3(44u, 0x1fea11u, 0x0u),
-    uvec3(44u, 0x3fea01u, 0x0u), uvec3(44u, 0xffea01u, 0x0u), uvec3(44u, 0x3ffea01u, 0x0u),
-    uvec3(53u, 0xf6ff5u, 0x0u), uvec3(53u, 0x3b67d5u, 0x0u), uvec3(53u, 0xf967d5u, 0x0u),
-    uvec3(53u, 0x1f963d5u, 0x0u), uvec3(53u, 0xf7963d1u, 0x0u), uvec3(53u, 0x3e7960d1u, 0x0u),
-    uvec3(53u, 0xfe686091u, 0x0u), uvec3(57u, 0x3fe68609u, 0x0u), uvec3(57u, 0x7fe60601u, 0x0u),
-    uvec3(57u, 0x7fe60601u, 0x0u), uvec3(66u, 0x3ff301u, 0x0u), uvec3(66u, 0x7ff301u, 0x0u),
-    uvec3(66u, 0x1ffe301u, 0x0u), uvec3(66u, 0x3e7e201u, 0x0u), uvec3(66u, 0x3ee7e201u, 0x0u),
-    uvec3(75u, 0xfe6331u, 0x0u), uvec3(75u, 0x3fe6111u, 0x0u), uvec3(79u, 0xf7e611u, 0x0u),
-    uvec3(79u, 0x3d7e601u, 0x0u), uvec3(79u, 0x3d7e601u, 0x0u), uvec3(88u, 0xfebd3u, 0x0u),
-    uvec3(88u, 0x7eebd3u, 0x0u), uvec3(88u, 0x1faeb53u, 0x0u), uvec3(88u, 0x7faea53u, 0x0u),
-    uvec3(89u, 0x7fd7529u, 0x0u), uvec3(89u, 0x1dfd7529u, 0x0u), uvec3(89u, 0x7df97529u, 0x0u),
-    uvec3(89u, 0xedf97509u, 0x3u), uvec3(89u, 0xadf97501u, 0x1fu), uvec3(89u, 0xadc97501u, 0x7fu),
-    uvec3(97u, 0xffadc951u, 0x0u), uvec3(97u, 0xffa9c951u, 0x7u), uvec3(105u, 0x1f3fa9c9u, 0x0u),
-    uvec3(105u, 0x1f3fa9c9u, 0x0u), uvec3(105u, 0x7f3b89c9u, 0x0u), uvec3(105u, 0xff3b8949u, 0x3u),
-    uvec3(108u, 0xffe57129u, 0x0u), uvec3(108u, 0xfee55129u, 0x1u), uvec3(111u, 0xffd8aa21u, 0x0u),
-    uvec3(111u, 0xf3d8a821u, 0x3u), uvec3(111u, 0x63d8a021u, 0x7u), uvec3(116u, 0xeb1ec501u, 0x0u),
-    uvec3(124u, 0x1eb16c5u, 0x0u), uvec3(124u, 0x7eb16c5u, 0x0u), uvec3(124u, 0x1f6b12c5u, 0x0u),
-    uvec3(130u, 0x1fd2c49u, 0x0u), uvec3(130u, 0x1fd2c41u, 0x0u), uvec3(130u, 0x7ed2c41u, 0x0u),
-    uvec3(130u, 0x1fed0c41u, 0x0u), uvec3(136u, 0xffb421u, 0x0u), uvec3(136u, 0x1ffb401u, 0x0u),
-    uvec3(136u, 0x7ffb401u, 0x0u), uvec3(136u, 0x3fffb401u, 0x0u), uvec3(146u, 0x1fbf6du, 0x0u),
-    uvec3(146u, 0xfbbf2du, 0x0u), uvec3(146u, 0x3eb9f2du, 0x0u), uvec3(146u, 0x7eb8d2du, 0x0u),
-    uvec3(146u, 0x3deb8d29u, 0x0u), uvec3(146u, 0xf9eb8121u, 0x0u), uvec3(146u, 0xf9a38021u, 0x0u),
-    uvec3(151u, 0x1fcd1c01u, 0x0u), uvec3(151u, 0xffcd1c01u, 0x0u), uvec3(151u, 0xfdcc1c01u, 0x1u),
-    uvec3(151u, 0xfdc41c01u, 0x1u), uvec3(161u, 0x7f7105u, 0x0u), uvec3(161u, 0x7f7105u, 0x0u),
-    uvec3(161u, 0x7f7005u, 0x0u), uvec3(161u, 0x7f7005u, 0x0u), uvec3(173u, 0x7f7u, 0x0u),
-    uvec3(173u, 0x7f7u, 0x0u), uvec3(173u, 0x7f7u, 0x0u), uvec3(174u, 0x3f1u, 0x0u),
-    uvec3(174u, 0x3f1u, 0x0u), uvec3(174u, 0x3d1u, 0x0u), uvec3(174u, 0x2c1u, 0x0u),
-    uvec3(180u, 0xbu, 0x0u), uvec3(180u, 0xbu, 0x0u), uvec3(180u, 0x3u, 0x0u)
+const uvec2 SOUND_BUCKETS[90] = uvec2[](
+    uvec2(220u, 0x7ffu), uvec2(220u, 0x787u), uvec2(220u, 0xf87u), uvec2(0u, 0xffu),
+    uvec2(0u, 0x1fdu), uvec2(2u, 0x3ffu), uvec2(4u, 0x1fbu), uvec2(5u, 0x7fdu),
+    uvec2(8u, 0xfbu), uvec2(8u, 0x1ffbu), uvec2(12u, 0x3fbu), uvec2(12u, 0xffbu),
+    uvec2(13u, 0xfffdu), uvec2(16u, 0x7ff5u), uvec2(18u, 0x1fffdu), uvec2(22u, 0xffb7u),
+    uvec2(24u, 0x1ffedu), uvec2(29u, 0xff7u), uvec2(29u, 0x1fff7u), uvec2(33u, 0x1dbdu),
+    uvec2(36u, 0x7b7u), uvec2(38u, 0xfedu), uvec2(41u, 0x3f9u), uvec2(44u, 0x3ffu),
+    uvec2(46u, 0x1fbu), uvec2(47u, 0x7fdu), uvec2(50u, 0xfbu), uvec2(50u, 0x1ffbu),
+    uvec2(54u, 0x3fbu), uvec2(54u, 0xffbu), uvec2(55u, 0xfffdu), uvec2(58u, 0x7febu),
+    uvec2(59u, 0x3fff5u), uvec2(64u, 0xffb7u), uvec2(66u, 0x1ffedu), uvec2(71u, 0xffbu),
+    uvec2(71u, 0x1fffbu), uvec2(71u, 0x1f1d9u), uvec2(71u, 0x7f189u), uvec2(71u, 0x3ff081u),
+    uvec2(78u, 0x1fee1u), uvec2(78u, 0x7fea1u), uvec2(83u, 0x7f75u), uvec2(83u, 0x3fb21u),
+    uvec2(88u, 0x1f49u), uvec2(88u, 0x1ff41u), uvec2(88u, 0x1ef01u), uvec2(96u, 0x7efu),
+    uvec2(97u, 0x7ff7u), uvec2(97u, 0x1ffb5u), uvec2(97u, 0x1fffa1u), uvec2(102u, 0x7ffbdu),
+    uvec2(102u, 0xff7ab9u), uvec2(105u, 0x3fe115u), uvec2(105u, 0xfffc105u), uvec2(105u, 0xfff0001u),
+    uvec2(121u, 0x1fffu), uvec2(121u, 0x3ffbfu), uvec2(121u, 0xff22fu), uvec2(121u, 0xffe201u),
+    uvec2(130u, 0x3ffd1u), uvec2(130u, 0x3ffdd1u), uvec2(134u, 0x7fd5du), uvec2(134u, 0x3fffd49u),
+    uvec2(134u, 0x7ffe901u), uvec2(147u, 0xffdbu), uvec2(148u, 0x7f7cdu), uvec2(150u, 0x3fdf1u),
+    uvec2(155u, 0x1ffafu), uvec2(155u, 0xff2afu), uvec2(155u, 0x7ff209u), uvec2(164u, 0x3ff9u),
+    uvec2(164u, 0x7fff9u), uvec2(167u, 0xfffbu), uvec2(167u, 0x3ffdbu), uvec2(167u, 0x7fff43u),
+    uvec2(173u, 0x7f6e5u), uvec2(178u, 0x3ffb5u), uvec2(178u, 0x1ffda5u), uvec2(178u, 0x3ffcda1u),
+    uvec2(183u, 0x3fe269u), uvec2(183u, 0x7ffc209u), uvec2(183u, 0x7ffc8201u), uvec2(198u, 0x3ff7f9u),
+    uvec2(201u, 0x7fefbu), uvec2(201u, 0x3fffef9u), uvec2(205u, 0x3fecedu), uvec2(205u, 0x3fecedu),
+    uvec2(205u, 0x3fec65u), uvec2(210u, 0x1fd41u)
 );
 
-const CarolVoice CAROL_VOICES[22] = CarolVoice[](
-    CarolVoice(43, vec4(-0.0840313055, -0.04153617172, -0.07198279606, -0.07757483431)), CarolVoice(45, vec4(-0.001820796163, 0.06607163675, 0.08005798924, 0.05789424743)),
-    CarolVoice(47, vec4(0.08723216805, -0.007307344131, 0.0643439794, -0.03316862188)), CarolVoice(48, vec4(-0.2647710117, -0.06615476243, 0.1477403132, -0.05727383439)),
-    CarolVoice(50, vec4(0.07313343085, -0.2218350108, -0.03608757729, -0.02159041103)), CarolVoice(52, vec4(-0.02683874851, -0.03287446335, -0.03674150785, 0.1312212425)),
-    CarolVoice(53, vec4(0.1093245007, -0.003440889826, -0.1280585369, -0.07179556459)), CarolVoice(54, vec4(0.1301666333, -0.1026097456, 0.08304054269, 0.2744244862)),
-    CarolVoice(55, vec4(-0.1296465404, 0.1248894419, 0.1052330448, 0.02420090516)), CarolVoice(57, vec4(-0.06798528155, 0.2038091506, -0.088267771, 0.1925842377)),
-    CarolVoice(60, vec4(0.03232846453, 0.1670757414, 0.03075924889, -0.007444434764)), CarolVoice(62, vec4(-0.01868078243, -0.02012963024, 0.08122199576, -0.02625558266)),
-    CarolVoice(64, vec4(-0.05027646763, 0.0149388736, -0.03577242483, 0.03703022319)), CarolVoice(65, vec4(0.0009254643784, 0.01614614461, 0.04127104653, 0.05539959249)),
-    CarolVoice(67, vec4(0.009197049972, 0.2218050796, -0.005053596554, 0.03016028172)), CarolVoice(69, vec4(-0.01548022843, 0.06558817277, 0.009741267239, 0.05999086133)),
-    CarolVoice(71, vec4(0.003766732767, 0.07388038983, 0.03872168315, 0.05733059748)), CarolVoice(72, vec4(0.01274525171, -0.01923758265, -0.02812655357, -0.04034920906)),
-    CarolVoice(74, vec4(0.04755979482, 0.1605207938, -0.03466494719, 0.04980295721)), CarolVoice(76, vec4(0.04576909053, -0.02921118672, 0.03088481811, -0.02868522369)),
-    CarolVoice(77, vec4(-0.06676157859, -0.06385826521, -0.05551240049, 0.03813227027)), CarolVoice(79, vec4(0.1581917138, -0.03314340417, 0.06059802143, 0.05166070916))
-);
-
-int carolFrame(int ticks, int rate) {
-    int seconds = ticks / 10000;
-    int fraction = ticks % 10000;
-    return seconds * rate + fraction * (rate / 10000) + (fraction * (rate % 10000) + 5000) / 10000;
+int soundFrame(int ticks, int rate) {
+    int seconds = ticks / SOUND_TICKS_PER_SECOND;
+    uint fraction = uint(ticks % SOUND_TICKS_PER_SECOND);
+    uint scale = uint(SOUND_TICKS_PER_SECOND);
+    return seconds * rate + int((fraction * uint(rate) + scale / 2u) / scale);
 }
 
-uint carolRandom(uint seed, uint index) {
-    uint bits = seed + (index + 1u) * 0x9e3779b1u;
-    bits = (bits ^ (bits >> 16u)) * 0x7feb352du;
-    bits = (bits ^ (bits >> 15u)) * 0x846ca68bu;
-    return bits ^ (bits >> 16u);
+float soundResonance(float cycles, float decay) {
+    return sin(SOUND_TAU * fract(cycles)) * exp(-decay);
 }
 
-float carolResonance(float cycles, float envelope) {
-    return sin(CAROL_TAU * fract(cycles)) * exp(-envelope);
-}
+vec2 soundTine(uvec2 note, int frame, int period, int rate, int releaseFrames) {
+    int frames = frame - soundFrame(int(note.x & SOUND_TICK_MASK), rate);
+    if (frames < 0) frames += period;
+    int remaining = soundFrame(int(note.y & SOUND_TICK_MASK), rate) - frames;
+    if (remaining <= 0) return vec2(0.0);
 
-float carolMode(float frequency, float ratio, float level, float decay, float age, float envelope, float nyquist) {
-    frequency *= ratio;
-    envelope /= decay;
-    if (frequency >= nyquist || envelope >= 7.0) return 0.0;
-    float rolloff = frequency / 9000.0;
-    rolloff *= rolloff;
-    rolloff *= rolloff;
-    return carolResonance(frequency * age, envelope) * level * inversesqrt(1.0 + rolloff * rolloff);
-}
-
-vec2 carolTine(CarolNote note, int frame, int rate, int fadeFrames, int pluckFrames) {
-    int onset = carolFrame(note.onset, rate);
-    int ageFrames = frame - onset;
-    if (ageFrames < 0) return vec2(0.0);
-
-    CarolVoice voice = CAROL_VOICES[note.voice];
-    float pitch = float(voice.pitch);
-    float sampleRate = float(rate);
-    float decay = clamp(1.05 * exp2((60.0 - pitch) / 48.0), 0.75, 1.45);
-    int stop = onset + int(ceil(decay * 7.0 * sampleRate));
-    if (note.damp >= 0) stop = min(stop, carolFrame(note.damp, rate) + fadeFrames);
-    if (frame >= stop) return vec2(0.0);
-
-    float age = float(ageFrames) / sampleRate;
+    float pitch = float(note.x >> SOUND_TICK_BITS);
+    float velocity = float(note.y >> SOUND_TICK_BITS) / 127.0;
     float frequency = 440.0 * exp2((pitch - 69.0) / 12.0);
-    float envelope = age / decay;
-    float phase = CAROL_TAU * fract(frequency * age);
-    float body = sin(phase);
-    float bodyDecay = exp(-envelope);
-    float velocity = float(note.velocity) / 127.0;
-    float value = body * bodyDecay;
-    if (envelope < 6.3) value += 0.35 * carolResonance(1.0009 * frequency * age, envelope / 0.9);
-    if (envelope < 7.0 * 0.16) {
-        float nyquist = sampleRate * 0.45;
-        value += (0.42 + 0.88 * velocity) * (
-            carolMode(frequency, 6.267, 0.36, 0.16, age, envelope, nyquist) +
-            carolMode(frequency, 17.55, 0.09, 0.06, age, envelope, nyquist) +
-            carolMode(frequency, 34.39, 0.03, 0.03, age, envelope, nyquist)
-        );
+    float nyquist = float(rate) * 0.45;
+    if (frequency * 1.0009 >= nyquist) return vec2(0.0);
+    float age = float(frames) / float(rate);
+    float cycles = age * frequency;
+    float decay = age / clamp(1.05 * exp2((60.0 - pitch) / 48.0), 0.75, 1.45);
+    float body = soundResonance(cycles, decay);
+    float twin = 0.18 * soundResonance(cycles * 1.0009, decay / 0.9);
+    if (decay < SOUND_DECAYS * 0.16 && frequency * 6.267 < nyquist) {
+        body += (0.05 + 0.11 * velocity) * soundResonance(cycles * 6.267, decay / 0.16);
     }
 
-    float attack = 1.0;
-    if (ageFrames < 9 * pluckFrames) {
-        attack -= exp(-float(ageFrames + 1) / (0.0015 * sampleRate));
-        if (ageFrames < pluckFrames) {
-            uint seed = carolRandom(CAROL_PLUCK_STREAM, uint(voice.pitch) << 16u);
-            float noise = float(carolRandom(seed, uint(ageFrames))) * (1.0 / 2147483648.0) - 1.0;
-            float fade = float(pluckFrames - ageFrames) / float(pluckFrames);
-            value += 0.5 * noise * fade * fade;
-        }
-    }
-    float release = min(1.0, float(stop - frame) / float(fadeFrames));
-    vec2 reflection = (body * voice.reflection.xy + cos(phase) * voice.reflection.zw)
-        * (bodyDecay * smoothstep(0.012, 0.160, age));
+    float attack = age < 0.05 ? 1.0 - exp(-age / 0.006) : 1.0;
+    float release = min(1.0, float(remaining) / float(releaseFrames));
     float pan = clamp((pitch - 60.0) / 90.0, -0.25, 0.25);
     vec2 balance = sqrt(0.5 + vec2(-0.5, 0.5) * pan);
-    return (vec2(value) + reflection) * (0.085 * pow(velocity, 1.35) * attack * release) * balance;
+    return (body + vec2(0.7, 1.3) * twin) * balance * (0.0765 * pow(velocity, 1.35) * attack * release);
 }
 
 vec2 mainSound(int samp, float time) {
     if (samp < 0 || !(iSampleRate >= 8000.0 && iSampleRate <= 768000.0)) return vec2(0.0);
     int rate = int(iSampleRate + 0.5);
-    int frame = samp % (CAROL_PERIOD * rate);
-    int fadeFrames = (rate * 3 + 50) / 100;
-    int pluckFrames = (rate * 3 + 500) / 1000;
-    uvec3 window = CAROL_BUCKETS[(frame * 2) / rate];
+    int period = SOUND_PERIOD * rate;
+    int frame = samp % period;
+    int releaseFrames = soundFrame(SOUND_RELEASE_TICKS, rate);
+    uvec2 window = SOUND_BUCKETS[frame / rate];
     vec2 wave = vec2(0.0);
-    for (int word = 0; word < 2; ++word) {
-        uint mask = window[1 + word];
-        while (mask != 0u) {
-            uint bit = mask & (0u - mask);
-            int offset = int(floatBitsToUint(float(bit)) >> 23u) - 127;
-            wave += carolTine(CAROL[int(window.x) + 32 * word + offset], frame, rate, fadeFrames, pluckFrames);
-            mask ^= bit;
-        }
+    for (uint mask = window.y; mask != 0u; mask &= mask - 1u) {
+        uint bit = mask & (0u - mask);
+        int index = int(window.x) + int(floatBitsToUint(float(bit)) >> 23u) - 127;
+        if (index >= SOUND_NOTES.length()) index -= SOUND_NOTES.length();
+        wave += soundTine(SOUND_NOTES[index], frame, period, rate, releaseFrames);
     }
-    float tail = 1.0 - smoothstep(float(CAROL_PERIOD) - 1.1, float(CAROL_PERIOD), float(frame) / float(rate));
-    return wave * (CAROL_LEVEL * tail);
+    int hostEdge = min(samp, 2 * period - 1 - samp);
+    if (hostEdge >= 0 && hostEdge < releaseFrames) {
+        wave *= smoothstep(0.0, float(releaseFrames), float(hostEdge));
+    }
+    return wave;
 }
