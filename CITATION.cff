@@ -1,7 +1,15 @@
 cff-version: 1.2.0
-message: If you cite this project, you can use the following metadata.
+message: If you cite this project, please use the following metadata.
 title: Poolrooms for Shadertoy
 type: software
 authors:
   - name: HK-SHAO
+repository-code: https://github.com/HK-SHAO/PoolroomsShadertoy
+url: https://shao.fun/voxpool
 license: GPL-3.0-only
+keywords:
+  - shadertoy
+  - glsl
+  - voxel
+  - global illumination
+  - water rendering

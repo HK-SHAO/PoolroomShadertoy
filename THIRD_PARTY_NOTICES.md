@@ -1,6 +1,6 @@
 # Third-party notices
 
-The GPLv3 release applies to the standalone shaders and documentation. The following incorporated portions retain their MIT terms. The license text is also included in the corresponding shader tabs so the notices accompany copies pasted into Shadertoy.
+The shaders and documentation are GPL-3.0-only, except for the portions below, which keep their MIT terms. Each shader tab that contains MIT code carries the license text, so the notice travels with copies pasted into Shadertoy.
 
 | Work                                                                                                                    | Notice                                    | Shipped in                   |
 | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------- |
@@ -31,12 +31,10 @@ SOFTWARE.
 
 ## Music and inspiration
 
-Erik Satie’s _Gymnopédie No. 1_ (1888) uses the first pass of the VOXPOOL music-box arrangement. The MIDI was adapted from Evin Robertson’s public-domain [Mutopia Project score](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37), based on the Dover edition.
+The soundtrack is the first pass of VOXPOOL’s music-box arrangement of Erik Satie’s _Gymnopédie No. 1_ (1888). Its MIDI was adapted from Evin Robertson’s public-domain [Mutopia Project score](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37), based on the Dover edition.
 
-The scene credits [this Shadertoy work](https://www.shadertoy.com/view/wfyBRy) as visual inspiration.
+The scene’s look was inspired by [this Shadertoy work](https://www.shadertoy.com/view/wfyBRy).
 
 ## VOXPOOL artwork
 
-The nine default map covers and the poster are by HK-SHAO and come from the [official VOXPOOL site](https://shao.fun/voxpool/). The site's original images are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The covers were resized and re-encoded as WebP. The poster is the site's original web export. The VOXPOOL wordmarks identify the original project.
-
-The README lead image is a 3840 × 2160 offline capture of the built-in Poolrooms map in the original WebGPU renderer. It uses the default cover camera, 64 temporal samples, and no display filter.
+The nine map covers and the [poster](docs/images/voxpool-poster.webp) are by HK-SHAO, taken from the [VOXPOOL site](https://shao.fun/voxpool/) and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The covers were resized and re-encoded as WebP. The README lead image is a 3840 × 2160 capture of the Poolrooms map from the VOXPOOL WebGPU renderer. The VOXPOOL wordmarks identify the original project.

@@ -12,18 +12,67 @@
 <p align="center">Swim through sunlit colonnades, past stained glass and into a tiled pool.</p>
 
 <p align="center">
-  <strong><a href="https://shao.fun/voxpool">Explore VOXPOOL on WebGPU ↗</a></strong>
-  · <a href="#run-in-shadertoy">Run in Shadertoy</a>
+  <a href="https://github.com/HK-SHAO/PoolroomsShadertoy/actions/workflows/validate.yml"><img src="https://github.com/HK-SHAO/PoolroomsShadertoy/actions/workflows/validate.yml/badge.svg" alt="Validate shaders"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue" alt="License: GPL-3.0-only"></a>
+</p>
+
+<p align="center">
+  <a href="#run-in-shadertoy">Run in Shadertoy</a>
+  · <a href="https://shao.fun/voxpool">Original VOXPOOL ↗</a>
   · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
 [![Sunlight crosses a white-tiled colonnade and an aqua pool](docs/images/poolrooms-webgpu.webp)](https://shao.fun/voxpool)
 
-<p align="center"><sub>Poolrooms · 4K offline render from the original VOXPOOL WebGPU edition</sub></p>
+<p align="center"><sub>Poolrooms in the original VOXPOOL WebGPU renderer</sub></p>
 
-## Nine maps in VOXPOOL
+This is a Shadertoy port of the Poolrooms map from [VOXPOOL](https://shao.fun/voxpool). Three feedback buffers voxelize the scene and render procedural tiles, volumetric clouds, and water optics in real time, and a Sound pass plays Erik Satie’s _Gymnopédie No. 1_ on a music box. A 57-second camera tour starts on load, and you can take over at any point by moving, looking, or clicking.
 
-Swim through nine maps in [the original VOXPOOL](https://shao.fun/voxpool), build with voxel materials, and share your worlds as image cards.
+## Run in Shadertoy
+
+1. Open [a new shader](https://www.shadertoy.com/new) and add the **Common**, **Buffer A**, **Buffer B**, and **Buffer C** tabs. Add **Sound** if you want music.
+2. Paste each source file into its tab and set the inputs as listed below.
+3. Compile and reset the playback time. To hear the soundtrack, enable the speaker and reset once more.
+
+| Tab      | Source                         | iChannel0 | iChannel1 | iChannel2 | iChannel3 |
+| -------- | ------------------------------ | --------- | --------- | --------- | --------- |
+| Common   | [common.glsl](common.glsl)     |           |           |           |           |
+| Buffer A | [buffer-a.glsl](buffer-a.glsl) | Buffer A  | Keyboard  | Buffer C  | Buffer B  |
+| Buffer B | [buffer-b.glsl](buffer-b.glsl) | Buffer A  | Buffer B  |           |           |
+| Buffer C | [buffer-c.glsl](buffer-c.glsl) | Buffer A  | Buffer B  | Buffer C  |           |
+| Image    | [image.glsl](image.glsl)       | Buffer C  | Buffer B  |           |           |
+| Sound    | [sound.glsl](sound.glsl)       |           |           |           |           |
+
+Turn **VFlip** off for every input. The keyboard uses **Nearest / Clamp** and every buffer input uses **Linear / Clamp**. When you update an existing shader, replace all tabs at once and reset playback, because tabs from different revisions may disagree on the buffer layout and render garbage.
+
+## Controls
+
+| Action          | Input                                                                      |
+| --------------- | -------------------------------------------------------------------------- |
+| Move            | `WASD` or arrow keys                                                       |
+| Look            | Drag with the left mouse button, or `IJKL`                                 |
+| Sprint          | `Shift`                                                                    |
+| Crouch or dive  | Hold `Q`, `C`, or `Ctrl`                                                   |
+| Jump or swim up | Hold `Space` or `E` to charge a jump and release it; hold to rise in water |
+| Restart tour    | `R`                                                                        |
+
+Walk into a pool edge to climb out. If a key seems stuck after switching tabs, click the preview, press `R`, and press the key again.
+
+| Underwater mosaic passage                                                                        | Stained glass                                                                                        |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| ![Blue mosaic tiles and caustics seen from below the water surface](docs/images/underwater.webp) | ![Colored sunlight from stained glass crossing a shallow tiled pool](docs/images/stained-glass.webp) |
+
+## Requirements
+
+The shader needs WebGL 2 with renderable `RGBA32F` targets (`EXT_color_buffer_float`). Browsers without `OES_texture_float_linear` can still run it if every buffer input is set to **Nearest / Clamp**, since the shader then interpolates by itself.
+
+The three double-buffered targets take about 190 MiB at 1080p and 759 MiB at 4K. On a low-memory device, start with a 640×360 viewport. A viewport too small to hold the voxel atlas shows only the sky until you enlarge it.
+
+On ANGLE D3D11, which Chrome and Edge use by default on Windows, the first compile can take close to a minute on integrated GPUs. The [rendering notes](docs/rendering.md) cover the pass layout, tested hardware, and frame timings.
+
+## The original VOXPOOL
+
+[VOXPOOL](https://shao.fun/voxpool) runs on WebGPU and has nine maps to swim through. You can also build with voxel materials there and share your worlds as image cards.
 
 <table>
   <tr>
@@ -43,64 +92,10 @@ Swim through nine maps in [the original VOXPOOL](https://shao.fun/voxpool), buil
   </tr>
 </table>
 
-## Run in Shadertoy
+## Contributing
 
-The Shadertoy port opens with a 57-second camera tour. Move, look, or click to take over. Three feedback buffers render procedural tiles, volumetric clouds, and water optics. A soft music box plays Erik Satie’s *Gymnopédie No. 1*. See the [rendering notes](docs/rendering.md) and [editable MIDI score](music/README.md).
+Bug reports and pull requests are welcome, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to validate the shaders locally. To change the soundtrack, edit the [MIDI score](music/README.md) and regenerate the Sound tables.
 
-1. Open [a new shader](https://www.shadertoy.com/new). Add **Common**, **Buffer A**, **Buffer B**, and **Buffer C**. Add **Sound** for music.
-2. Paste each entire source file into its tab and wire the inputs as shown below.
-3. Compile, reset the playback time, and play. To hear the soundtrack, enable the speaker and reset playback once more.
+## License
 
-| Tab      | Source                         | iChannel0 | iChannel1 | iChannel2 | iChannel3 |
-| -------- | ------------------------------ | --------- | --------- | --------- | --------- |
-| Common   | [common.glsl](common.glsl)     |           |           |           |           |
-| Buffer A | [buffer-a.glsl](buffer-a.glsl) | Buffer A  | Keyboard  | Buffer C  | Buffer B  |
-| Buffer B | [buffer-b.glsl](buffer-b.glsl) | Buffer A  | Buffer B  |           |           |
-| Buffer C | [buffer-c.glsl](buffer-c.glsl) | Buffer A  | Buffer B  | Buffer C  |           |
-| Image    | [image.glsl](image.glsl)       | Buffer C  | Buffer B  |           |           |
-| Sound    | [sound.glsl](sound.glsl)       |           |           |           |           |
-
-Use **Linear / Clamp** for buffer inputs and **Nearest / Clamp** for the keyboard. Set **VFlip** to off and leave blank inputs disconnected. When updating an existing shader, replace every tab together and reset playback.
-
-## Controls
-
-| Action           | Input                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| Move             | `WASD` or arrow keys                                                                              |
-| Look             | Drag with the left mouse button or use `IJKL`                                                     |
-| Sprint           | `Shift`                                                                                           |
-| Crouch or dive   | Hold `Q`, `C`, or `Ctrl`                                                                          |
-| Jump or swim up  | Hold `Space` or `E` to charge a jump and release to jump. Hold either key to rise while swimming. |
-| Restart the tour | `R`                                                                                               |
-
-Move toward a pool edge to climb out. If a key remains held after switching tabs, focus the preview, press `R`, then release and press the affected key again.
-
-## Shadertoy screenshots
-
-| Underwater mosaic passage                                                                        | Stained glass                                                                                        |
-| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| ![Blue mosaic tiles and caustics seen from below the water surface](docs/images/underwater.webp) | ![Colored sunlight from stained glass crossing a shallow tiled pool](docs/images/stained-glass.webp) |
-
-[View the entrance corridor](docs/images/corridor.webp) · [View the pool surface](docs/images/pool.webp)
-
-## Compatibility
-
-Use a WebGL 2 browser with renderable `RGBA32F` targets (`EXT_color_buffer_float`). If `OES_texture_float_linear` is unavailable, set all buffer inputs to **Nearest / Clamp** to use shader-side interpolation. Shadertoy controls the buffer dimensions and formats.
-
-The three double-buffered targets use about **190 MiB at 1080p** or **759 MiB at 4K** before browser overhead. Try 640×360 on a memory-constrained device. If the viewport becomes too small for the voxel atlas, the view falls back to a procedural sky until it is enlarged.
-
-The full pipeline was checked on Windows with physical Intel Iris Xe and NVIDIA RTX 4070 Laptop GPUs. Intel D3D11, OpenGL, and Vulkan and NVIDIA D3D11 and Vulkan were exercised. D3D11 cold compilation can take longer than on Vulkan or OpenGL. See the [validation notes](docs/rendering.md#validation) for test conditions and measured timings.
-
-## VOXPOOL poster
-
-<p align="center">
-  <a href="https://shao.fun/voxpool/#poster-title"><img src="docs/images/voxpool-poster.webp" width="340" alt="VOXPOOL poster with a skylight and water caustics reflected onto the tiled wall"></a>
-</p>
-
-<p align="center"><sub>The poster was rendered in VOXPOOL at 4096 × 6144, with sunlight reflected by the water onto the tiled wall.</sub></p>
-
-## Contributing and license
-
-See [Contributing](CONTRIBUTING.md) for setup, validation, and the information to include with a rendering report. [Security](SECURITY.md) has the private reporting channel.
-
-The shaders and documentation in this standalone project are licensed under the [GNU General Public License, version 3 only](LICENSE), `GPL-3.0-only`. FastAtmosphere and GT7 tone mapping retain their MIT notices. See [third-party notices](THIRD_PARTY_NOTICES.md) for shader and artwork credits.
+The shaders and documentation are licensed under [GPL-3.0-only](LICENSE). FastAtmosphere and the GT7 tone mapper keep their MIT notices, and the VOXPOOL map covers and poster are CC BY-SA 4.0. Full credits are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
