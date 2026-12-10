@@ -12,7 +12,7 @@
 <p align="center">Swim through sunlit colonnades, past stained glass and into a tiled pool.</p>
 
 <p align="center">
-  <a href="https://github.com/HK-SHAO/PoolroomsShadertoy/actions/workflows/validate.yml"><img src="https://github.com/HK-SHAO/PoolroomsShadertoy/actions/workflows/validate.yml/badge.svg" alt="Validate shaders"></a>
+  <a href="https://github.com/HK-SHAO/PoolroomShadertoy/actions/workflows/validate.yml"><img src="https://github.com/HK-SHAO/PoolroomShadertoy/actions/workflows/validate.yml/badge.svg" alt="Validate shaders"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue" alt="License: GPL-3.0-only"></a>
 </p>
 

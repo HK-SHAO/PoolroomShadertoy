@@ -1,6 +1,6 @@
 # Contributing
 
-Issues and pull requests are welcome. For a rendering, playback, or input bug, the [bug report form](https://github.com/HK-SHAO/PoolroomsShadertoy/issues/new?template=bug_report.yml) asks for the details that make it reproducible: browser, GPU and graphics backend, viewport size, and roughly where the camera was.
+Issues and pull requests are welcome. For a rendering, playback, or input bug, the [bug report form](https://github.com/HK-SHAO/PoolroomShadertoy/issues/new?template=bug_report.yml) asks for the details that make it reproducible: browser, GPU and graphics backend, viewport size, and roughly where the camera was.
 
 ## Validating a change
 
