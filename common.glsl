@@ -14,6 +14,16 @@ vec4 repoFetch(highp sampler2D atlas, ivec2 at, int level) {
 
 const ivec2 REPO_KEYBOARD_STATE = ivec2(0);
 const ivec2 REPO_ATLAS_STATE = ivec2(9, 0);
+const ivec2 REPO_STARTUP_STATE = ivec2(10, 0);
+const float REPO_STARTUP_WARM_FRAMES = 4.0;
+const float REPO_STARTUP_LIVE = 6.0;
+
+vec4 repoStartupState(sampler2D controls, ivec2 size) {
+    if (size.x <= REPO_STARTUP_STATE.x || size.y < 1) return vec4(vec2(size), REPO_STARTUP_LIVE, 0.0);
+    vec4 state = texelFetch(controls, REPO_STARTUP_STATE, 0);
+    if (all(equal(state.xy, vec2(size)))) return state;
+    return vec4(vec2(size), 0.0, 1.0);
+}
 
 bool repoAtlasHasLinear(highp sampler2D atlas, ivec2 size) {
     if (size.x <= REPO_ATLAS_STATE.x) return false;
@@ -410,9 +420,13 @@ ivec2 giAtlasAvailable(ivec2 size) {
 const int NATIVE_GI_SLOTS = 5050;
 const int GI_OCCLUSION = 4;
 const int GI_SOURCE = 5;
-const int GI_SETTLED = 13;
-const int GI_PUBLISH = 14;
-const int NATIVE_GI_REVISION = 271;
+const int GI_START = GI_SOURCE + 1;
+const int GI_BOUNCES = 12;
+const int GI_ITERATIONS = 192;
+const int GI_FINALIZE = GI_START + GI_ITERATIONS;
+const int GI_PUBLISH = GI_FINALIZE + 1;
+const int GI_SETTLED = GI_PUBLISH;
+const int NATIVE_GI_REVISION = 273;
 const int NATIVE_GI_NEAR_ROWS = 42 * 8;
 const int NATIVE_GI_FAR_ROWS = 51 * 10 + 42 * 2;
 const int NATIVE_GI_ROWS = 6 * (NATIVE_GI_NEAR_ROWS + NATIVE_GI_FAR_ROWS);
@@ -1249,18 +1263,20 @@ struct ViewPose {
     mat3 basis;
 };
 
-ViewPose loadView(sampler2D controls, int address) {
-    ViewPose spawn = ViewPose(SPAWN_EYE, mat3(1.0));
-    ivec2 size = textureSize(controls, 0);
-    if (size.x < 8 || size.y < 1) return spawn;
-    vec4 eye = texelFetch(controls, ivec2(address, 0), 0);
-    vec4 angles = texelFetch(controls, ivec2(address + 1, 0), 0);
-    if (eye.w < 0.5 || angles.w > 0.5) return spawn;
+ViewPose repoViewPose(vec4 eye, vec4 angles) {
+    if (eye.w < 0.5 || angles.w > 0.5) return ViewPose(SPAWN_EYE, mat3(1.0));
     vec2 s = sin(angles.xy);
     vec2 c = cos(angles.xy);
     vec3 forward = vec3(s.x * c.y, s.y, c.x * c.y);
     vec3 right = vec3(c.x, 0.0, -s.x);
     return ViewPose(eye.xyz, mat3(right, cross(forward, right), forward));
+}
+
+ViewPose loadView(sampler2D controls, int address) {
+    ivec2 size = textureSize(controls, 0);
+    if (size.x < 8 || size.y < 1) return ViewPose(SPAWN_EYE, mat3(1.0));
+    return repoViewPose(texelFetch(controls, ivec2(address, 0), 0),
+        texelFetch(controls, ivec2(address + 1, 0), 0));
 }
 
 vec2 pixelJitter(int frame) {
@@ -1521,30 +1537,6 @@ RepoPoolGlassSpan repoTracePoolGlass(sampler2D atlas, Ray ray) {
     return RepoPoolGlassSpan(distance, -ray.direction, -ray.direction, exp(-depth), SKY);
 }
 
-Hit traceThroughGlass(sampler2D atlas, vec3 origin, vec3 direction, float reach, out vec3 throughput) {
-    Ray ray = makeRay(origin, direction);
-    throughput = vec3(1.0);
-    float travelled = 0.0;
-    for (int segment = 0; segment < 2; ++segment) {
-        Hit hit = traceGallery(atlas, ray, false, reach - travelled);
-        hit.t += travelled;
-        if (hit.surface == SKY || segment > 0 || repoPoolGlassCell(hit.cell) == 0) return hit;
-        vec3 entry = ray.origin + direction * (hit.t - travelled) - hit.normal * 0.00015;
-        Ray inside = makeRay(clampedSurfacePoint(entry, hit.normal, vec3(hit.cell), false), direction);
-        RepoPoolGlassSpan span = repoTracePoolGlass(atlas, inside);
-        vec3 exit = inside.origin + direction * span.distance + span.crossing * 0.00015;
-        travelled = hit.t + span.distance;
-        throughput = span.transmittance * (1.0 - repoFresnel(abs(dot(direction, hit.normal)), 1.0, POOL_GLASS_IOR))
-                   * (1.0 - repoFresnel(abs(dot(direction, span.outward)), 1.0, POOL_GLASS_IOR));
-        if (span.nextSurface == SOLID) {
-            return Hit(travelled, -span.outward, SOLID, galleryCell(exit));
-        }
-        if (travelled >= reach) return Hit(FAR, vec3(0.0), SKY, ivec3(0));
-        ray = makeRay(exit, direction);
-    }
-    return Hit(FAR, vec3(0.0), SKY, ivec3(0));
-}
-
 vec3 sunTransmittance(sampler2D atlas, vec3 p, vec3 sun) {
     float facade = facadeShadow(p, sun, 0.0002, 0.0);
     if (facade >= 0.0) return vec3(1.0 - facade);
@@ -1730,7 +1722,9 @@ float repoLensPacket(sampler2D atlas, float time) {
 
 RepoDisplayState repoDisplayState(sampler2D atlas, float time) {
     ivec2 size = textureSize(atlas, 0);
-    if (!repoAdaptFits(size)) return RepoDisplayState(repoAdaptDisplayMatrix(ADAPT_COVER), 0.0, 0.0, 0.0);
+    if (!repoAdaptFits(size)) {
+        return RepoDisplayState(repoAdaptDisplayMatrix(ADAPT_COVER), 0.0, 0.0, repoStartupState(atlas, size).w);
+    }
     ivec2 origin = ivec2(ADAPT_DISPLAY_X, size.y - 1);
     vec4 c0 = texelFetch(atlas, origin, 0);
     vec4 c1 = texelFetch(atlas, origin + ivec2(1, 0), 0);

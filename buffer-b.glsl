@@ -424,6 +424,22 @@ vec4 tourPose(float clock, out float pitch) {
     return mix(mix(q[0], q[1], u), mix(q[1], q[2], v), w);
 }
 
+vec4 repoLockedControlFrame(int slot, bool prepared) {
+    if (slot == 0) return vec4(SPAWN_EYE, prepared ? 1.0 : -1.0);
+    if (slot == 1 || slot == 6) return vec4(SPAWN_ANGLES, 0.0, 1.0);
+    if (slot == 2) return vec4(0.0, 0.0, 0.0, CONTROL_STAND);
+    if (slot == 3) {
+        vec2 keyboard = texelFetch(iChannel0, REPO_KEYBOARD_STATE, 0).xy;
+        bool pointer = controlMousePositive(iMouse.z) && any(notEqual(iMouse, vec4(0.0)));
+        uint flags = (uint(keyboard.x) << CONTROL_KEY_SHIFT) |
+            uint(keyboard.y > 0.5) * CONTROL_RESET_HELD | uint(pointer) * CONTROL_BLOCK_DRAG;
+        return vec4(0.0, 0.0, 0.0, float(flags));
+    }
+    if (slot == 4 || slot == 5) return vec4(SPAWN_EYE, float(slot == 5 && prepared));
+    if (slot == 8) return vec4(0.0, 1.0, 0.0, 1.0);
+    return vec4(0.0, 0.0, 0.0, iTime);
+}
+
 vec4 repoControlFrame(int slot, bool atlasReady) {
     vec4 previous = texelFetch(iChannel1, ivec2(0, 0), 0);
     vec4 previousAngles = texelFetch(iChannel1, ivec2(1, 0), 0);
@@ -481,7 +497,7 @@ vec4 repoControlFrame(int slot, bool atlasReady) {
     bool tourState = tour.w == 1.0 && tour.x >= 0.0 && tour.x < TOUR_DURATION &&
         (tour.y == 0.0 || tour.y == 1.0);
     bool touring = !restore || !tourState || tour.y == 1.0;
-    bool leftTour = touring && (keys != 0u || pointerDown) && restore && atlasReady;
+    bool leftTour = touring && (keys != 0u || drag) && restore && atlasReady;
     if (leftTour) touring = false;
     float clock = touring && restore && tourState ? mod(tour.x + TOUR_SPEED * dt, TOUR_DURATION) : 0.0;
     if (touring) {
@@ -917,9 +933,8 @@ bool repoAdaptReduce(ivec2 pixel, ivec2 size, out vec4 color) {
     if (slot >= 0) {
         vec4 state = repoAdaptValidState(texelFetch(iChannel0, ivec2(ADAPT_STATE_X, pixel.y), 0));
         mat3 matrix = repoAdaptDisplayMatrix(state);
-        bool gi = any(greaterThan(nativeGiStorage(giAtlasAvailable(size)), ivec2(0)));
-        float progress = gi ? clamp(texelFetch(iChannel0, REPO_ATLAS_STATE, 0).a / float(GI_PUBLISH), 0.0, 1.0) : 1.0;
-        color = vec4(matrix[slot], slot == 0 ? 1.0 - repoAdaptPhotopic(state.x) : slot == 1 ? 0.0 : 1.0 + progress);
+        float opacity = slot == 2 ? repoStartupState(iChannel1, size).w : 0.0;
+        color = vec4(matrix[slot], slot == 0 ? 1.0 - repoAdaptPhotopic(state.x) : slot == 1 ? 0.0 : 2.0 - opacity);
     } else {
         int sampleY = size.y - ADAPT_ROWS;
         if (texelFetch(iChannel0, REPO_ATLAS_STATE, 0).a < 2.0) color = vec4(0.0);
@@ -1121,24 +1136,34 @@ bool repoSkyAtlasBake(ivec2 at, ivec2 size, int tile, int side, out vec4 color) 
     int row = skyAtlasRow(tile, side);
     bool marker = all(equal(at, REPO_ATLAS_STATE));
     if (!marker && at.y < row) return false;
+    vec4 state = texelFetch(iChannel1, REPO_ATLAS_STATE, 0);
+    bool valid = iFrame > 0 && all(equal(state.xy, vec2(size)));
+    if (valid && state.w < 0.0) {
+        if (!marker || float(iFrame) != -state.w) discard;
+        color = state;
+        return true;
+    }
+    if (valid && state.z > 0.0 && state.z == state.w) {
+        if (!marker) discard;
+        color = vec4(state.xyz, -float(iFrame + 1));
+        return true;
+    }
     ivec2 preview = skyPreviewSize(size, row);
     if (preview.x == 0) {
-        color = vec4(0.0);
-        return marker;
+        if (!marker) discard;
+        color = vec4(vec2(size), 0.0, -float(iFrame + 1));
+        return true;
     }
     ivec2 high = skyHighSize(size, row, preview);
     int previewCount = preview.x * preview.y;
     int count = previewCount + high.x * high.y;
     int previous = 0;
     int mirrored = 0;
-    if (iFrame > 0 && texelFetch(iChannel0, REPO_ATLAS_STATE, 0).a > 0.0) {
-        vec4 state = texelFetch(iChannel1, REPO_ATLAS_STATE, 0);
-        if (all(equal(state.xy, vec2(size))) && state.w >= 0.0 && state.z >= state.w && state.z <= float(count)) {
-            previous = int(state.z);
-            mirrored = int(state.w);
-        }
+    if (valid && state.w >= 0.0 && state.z >= state.w && state.z <= float(count)) {
+        previous = int(state.z);
+        mirrored = int(state.w);
     }
-    int budget = int(clamp(16.0 / max(iTimeDelta, 0.016), 256.0, 1024.0));
+    int budget = int(clamp(64.0 / max(iTimeDelta, 0.016), 256.0, 4096.0));
     int upcoming = min(previous < previewCount ? previewCount : count, previous + budget);
     if (marker) {
         if (previous == count && mirrored == count) discard;
@@ -1157,13 +1182,52 @@ bool repoSkyAtlasBake(ivec2 at, ivec2 size, int tile, int side, out vec4 color) 
     return true;
 }
 
+vec4 repoAdvanceStartup(ivec2 size, vec4 prior) {
+    if (prior.z > REPO_STARTUP_LIVE) {
+        if (float(iFrame) != prior.z - REPO_STARTUP_LIVE) discard;
+        return prior;
+    }
+    if (prior.z == REPO_STARTUP_LIVE) return vec4(vec2(size), REPO_STARTUP_LIVE + float(iFrame + 1), 0.0);
+    if (prior.z == 0.0) {
+        ivec2 voxel = voxelAtlasOrigin(size);
+        if (!voxelAtlasFits(size, voxel)) return vec4(vec2(size), REPO_STARTUP_LIVE, 0.0);
+        bool gi = any(greaterThan(nativeGiStorage(giAtlasAvailable(size)), ivec2(0)));
+        int phase = gi ? GI_PUBLISH + 1 : 10;
+        vec4 geometry = texelFetch(iChannel0, REPO_ATLAS_STATE, 0);
+        bool ready = all(equal(geometry.xy, vec2(size))) && geometry.a >= float(phase);
+        int tile = waterAtlasTile(size);
+        int row = skyAtlasRow(tile, sideCausticTile(size, tile));
+        ivec2 preview = skyPreviewSize(size, row);
+        ivec2 high = skyHighSize(size, row, preview);
+        int total = preview.x * preview.y + high.x * high.y;
+        vec4 sky = texelFetch(iChannel1, REPO_ATLAS_STATE, 0);
+        ready = ready && (total == 0 || (all(equal(sky.xy, vec2(size))) && sky.z == float(total) && sky.w < 0.0));
+        return vec4(vec2(size), float(ready), 1.0);
+    }
+    if (prior.z < REPO_STARTUP_WARM_FRAMES) return vec4(vec2(size), prior.z + 1.0, 1.0);
+    float dt = iTimeDelta > 0.0 ? min(iTimeDelta, 0.1) : 1.0 / 60.0;
+    float opacity = max(0.0, prior.w - dt * 3.125);
+    return vec4(vec2(size), opacity > 0.0 ? REPO_STARTUP_LIVE - 1.0 : REPO_STARTUP_LIVE, opacity);
+}
+
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     ivec2 size = ivec2(iResolution.xy);
     ivec2 at = ivec2(fragCoord);
     if (at.y == 0 && at.x < POOL_CONTROL_TEXELS) {
+        vec4 startup = repoStartupState(iChannel1, size);
+        if (iFrame == 0 && size.x > REPO_STARTUP_STATE.x) startup.z = 0.0;
+        if (startup.z < REPO_STARTUP_LIVE) {
+            fragColor = repoLockedControlFrame(at.x, startup.z > 0.0);
+            return;
+        }
         bool geometryFits = size.x > REPO_ATLAS_STATE.x && voxelAtlasFits(size, voxelAtlasOrigin(size));
         bool atlasReady = geometryFits && texelFetch(iChannel0, REPO_ATLAS_STATE, 0).a > 0.0;
         fragColor = repoControlFrame(at.x, atlasReady);
+        return;
+    }
+    if (all(equal(at, REPO_STARTUP_STATE))) {
+        vec4 prior = iFrame > 0 ? repoStartupState(iChannel1, size) : vec4(vec2(size), 0.0, 1.0);
+        fragColor = repoAdvanceStartup(size, prior);
         return;
     }
     if (repoAdaptReduce(at, size, fragColor)) return;
@@ -1171,6 +1235,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     int side = sideCausticTile(size, tile);
     if (repoSkyAtlasBake(at, size, tile, side, fragColor)) return;
     if (tile < 4) discard;
+    vec4 eye = texelFetch(iChannel1, ivec2(0), 0);
+    if (eye.w < 0.0) {
+        discard;
+        return;
+    }
     vec4 state = texelFetch(iChannel0, REPO_ATLAS_STATE, 0);
     if (state.a < 1.0) {
         fragColor = vec4(0.0);
@@ -1247,7 +1316,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         }
     }
     bool cacheSide = reflected && windowRow < 16 && state.a >= 3.0 && iTime >= 0.0 && iFrame > 0 &&
-        repoCheckerboardFits(size) && waterAt(iChannel0, loadView(iChannel1, 0).position) &&
+        repoCheckerboardFits(size) && waterAt(iChannel0, eye.w > 0.5 ? eye.xyz : SPAWN_EYE) &&
         all(equal(textureSize(iChannel1, 0), size));
     float stamp = iTime + 2.0;
     if (cacheSide) {

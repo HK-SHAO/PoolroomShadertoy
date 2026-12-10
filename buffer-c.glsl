@@ -42,20 +42,11 @@ vec4 repoSkyCloud(vec2 uv) {
     int tile = waterAtlasTile(size);
     int row = skyAtlasRow(tile, sideCausticTile(size, tile));
     ivec2 preview = skyPreviewSize(size, row);
-    int previewCount = preview.x * preview.y;
+    if (preview.x == 0) return vec4(0.0);
     ivec2 high = skyHighSize(size, row, preview);
-    int capacity = previewCount + high.x * high.y;
-    if (previewCount == 0 || !(marker.z >= float(previewCount) && marker.z <= float(capacity))) return vec4(0.0);
-    int count = int(marker.z);
-    float blend = 0.0;
-    if (high.x > 0) {
-        int ready = (count - previewCount) / high.x;
-        blend = ready == high.y ? 1.0 : smoothstep(1.0, 5.0, float(ready) - uv.y * float(high.y));
-    }
-    bool low = blend == 0.0;
-    vec4 cloud = repoSkySample(uv, low ? preview : high, row + (low ? 0 : preview.y));
-    if (!low && blend < 1.0) cloud = mix(repoSkySample(uv, preview, row), cloud, blend);
-    return cloud;
+    if (marker.z != float(preview.x * preview.y + high.x * high.y)) return vec4(0.0);
+    bool detailed = high.x > 0;
+    return repoSkySample(uv, detailed ? high : preview, row + (detailed ? preview.y : 0));
 }
 
 vec3 repoSkyObserver(vec3 eye) {
@@ -831,9 +822,18 @@ vec3 resolveTemporal(vec3 color, vec2 pixel, vec2 screen, vec2 velocity, ivec2 s
 }
 
 void mainImage(out vec4 fragColor, in vec2 storageCoord) {
+    ivec2 controlSize = textureSize(iChannel1, 0);
+    ViewPose view = ViewPose(SPAWN_EYE, mat3(1.0));
+    if (controlSize.x >= 8 && controlSize.y > 0) {
+        vec4 eye = texelFetch(iChannel1, ivec2(0), 0);
+        if (eye.w < 0.0) {
+            discard;
+            return;
+        }
+        view = repoViewPose(eye, texelFetch(iChannel1, ivec2(1, 0), 0));
+    }
     vec4 atlasState = texelFetch(iChannel0, REPO_ATLAS_STATE, 0);
     repoHardwareLinear = atlasState.z > 0.0;
-    ViewPose view = loadView(iChannel1, 0);
     ivec2 size = ivec2(iResolution.xy);
     bool wet = waterAt(iChannel0, view.position);
     bool packed = wet && repoCheckerboardFits(size);

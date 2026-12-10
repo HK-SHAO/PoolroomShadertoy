@@ -26,7 +26,7 @@
 
 <p align="center"><sub>Poolrooms in the original VOXPOOL WebGPU renderer</sub></p>
 
-This is a Shadertoy port of the Poolrooms map from [VOXPOOL](https://shao.fun/voxpool). Three feedback buffers voxelize the scene and render procedural tiles, volumetric clouds, and water optics in real time, and a Sound pass plays Erik Satie’s _Gymnopédie No. 1_ on a music box. A 57-second camera tour starts on load, and you can take over at any point by moving, looking, or clicking.
+This is a Shadertoy port of the Poolrooms map from [VOXPOOL](https://shao.fun/voxpool). Three feedback buffers voxelize the scene and render procedural tiles, volumetric clouds, and water optics in real time, and a Sound pass plays Erik Satie’s _Gymnopédie No. 1_ on a music box. The loading ring fades after the scene is ready, then a 57-second camera tour begins. Move, look, or click to take over.
 
 ## Run in Shadertoy
 

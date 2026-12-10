@@ -242,15 +242,20 @@ vec2 repoSpinner(vec2 fragCoord, float time) {
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     RepoDisplayState display = repoDisplayState(iChannel1, iTime);
-    vec3 color = repoLensSample(fragCoord, display.lensPacket);
-    vec2 uv = (fragCoord - 0.5 * iResolution.xy) * (2.0 / iResolution.y);
-    float vignette = 1.0 - 0.06845508 * smoothstep(0.55, 1.5, length(uv));
-    vec3 mapped = repoToneMap709(repoApplyAdapt(display, color) * vignette);
-    vec3 encoded = repoSrgb(mapped);
-    uvec2 pixel = uvec2(floor(vec2(fragCoord.x, iResolution.y - fragCoord.y)));
-    uvec3 noise = repoPcg3d(uvec3(pixel, 0x9e3779b9u));
-    float dither = (repoU01(noise.x) - repoU01(noise.y)) / 255.0;
-    float loading = smoothstep(0.0, 0.08, display.loading);
+    float loading = smoothstep(0.0, 1.0, display.loading);
+    const vec3 cover = vec3(0.025);
+    vec3 encoded = cover;
+    float dither = 0.0;
+    if (loading < 1.0) {
+        vec3 color = repoLensSample(fragCoord, display.lensPacket);
+        vec2 uv = (fragCoord - 0.5 * iResolution.xy) * (2.0 / iResolution.y);
+        float vignette = 1.0 - 0.06845508 * smoothstep(0.55, 1.5, length(uv));
+        vec3 mapped = repoToneMap709(repoApplyAdapt(display, color) * vignette);
+        encoded = mix(repoSrgb(mapped), cover, loading);
+        uvec2 pixel = uvec2(floor(vec2(fragCoord.x, iResolution.y - fragCoord.y)));
+        uvec3 noise = repoPcg3d(uvec3(pixel, 0x9e3779b9u));
+        dither = (repoU01(noise.x) - repoU01(noise.y)) * ((1.0 - loading) / 255.0);
+    }
     if (loading > 0.0) {
         vec2 spinner = repoSpinner(fragCoord, iTime) * loading;
         encoded = mix(mix(encoded, vec3(0.0), spinner.y), vec3(1.0), spinner.x);

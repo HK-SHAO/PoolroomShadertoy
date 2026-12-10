@@ -14,5 +14,6 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Changed
 
-- Baked fixed-scene indirect light and specialized sunlight, reflected caustics, and indirect-light sampling for the poolroom geometry.
+- Bake indirect light during loading and start the camera tour after the static atlases are ready.
+- Specialized sunlight, reflected caustics, and indirect-light sampling for the poolroom geometry.
 - Reduced cold shader compilation work with the existing three-buffer input layout.
