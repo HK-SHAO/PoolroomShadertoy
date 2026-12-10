@@ -19,7 +19,7 @@ Press R to return to the start.
 
 Tags: voxel, poolrooms, liminal, raytracing, water, clouds, music
 
-Please contact M(at)SHAO.FUN if needed. */
+Please contact M(at)SHAO(dot)FUN if needed. */
 
 /* GT7 tone mapping, Copyright (c) 2025 Polyphony Digital Inc.
 

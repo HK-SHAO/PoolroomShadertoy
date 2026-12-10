@@ -109,13 +109,41 @@ RepoMaterial ceramicMaterial(int id, vec3 p, vec3 n, vec2 halfTile) {
     return material;
 }
 
-vec3 indirectLight(vec3 p, vec3 n, out float ao) {
+vec3 indirectLight(vec3 p, Hit hit, out float ao) {
+    const int width = 384;
     ivec2 size = textureSize(iChannel0, 0);
+    ivec2 offset = giAtlasOrigin(size);
+    ivec2 available = size - offset - ivec2(0, ADAPT_ROWS);
+    vec3 world = galleryWorld(p);
+    vec3 normal = normalToWorld(hit.normal);
     vec3 light;
-    bool found = nativeGiSample(iChannel0, giAtlasOrigin(size), giAtlasAvailable(size),
-                                galleryWorld(p), normalToWorld(n), light, ao);
-    if (!found) ao = sourceAo(iChannel0, p, n);
-    return found ? light : NATIVE_GI_PREVIEW;
+    if (available.x >= width && available.y >= nativeGiHeaderHeight(width) + nativeGiTileRows(NATIVE_GI_SLOTS, width)) {
+        vec2 state = texelFetch(iChannel0, offset, 0).xw;
+        if (state.y == float(NATIVE_GI_REVISION)) {
+            int direction = nativeGiDirection(normal);
+            int slot = nativeGiIndex(iChannel0, offset, width, hit.cell, direction);
+            if (slot >= 0 && slot < NATIVE_GI_SLOTS) {
+                vec2 axes = direction < 2 ? world.yz : (direction < 4 ? world.xz : world.xy);
+                ao = nativeGiOcclusion(iChannel0, offset, width, slot, axes);
+                vec2 q = fract(axes) + 0.5;
+                vec2 f = fract(q);
+                vec2 t = f * f * (3.0 - 2.0 * f);
+                ivec2 p0 = offset + nativeGiOrigin(width, slot) + ivec2(q);
+                vec4 sum = vec4(0.0);
+                for (int i = 0; i < 4; ++i) {
+                    ivec2 step = ivec2(i & 1, i >> 1);
+                    vec4 tap = texelFetch(iChannel0, p0 + step, 0);
+                    vec2 weight = mix(1.0 - t, t, vec2(step));
+                    sum += vec4(tap.rgb, min(tap.a, 1.0)) * (weight.x * weight.y);
+                }
+                return mix(NATIVE_GI_PREVIEW, sum.rgb / max(sum.a, 0.0001), state.x);
+            }
+        }
+    } else if (nativeGiSample(iChannel0, offset, giAtlasAvailable(size), world, normal, light, ao)) {
+        return light;
+    }
+    ao = sourceAo(iChannel0, p, hit.normal);
+    return NATIVE_GI_PREVIEW;
 }
 
 vec3 causticAt(vec2 xz) {
@@ -255,10 +283,10 @@ vec3 shadeSun(vec3 origin, vec2 coord, bool primary, PrimaryShadow receiver, out
     return vec3(history.mean);
 }
 
-vec3 opaqueLight(int id, vec3 p, vec3 n, RepoMaterial material, vec3 sunlight, out float ao) {
-    vec3 indirect = indirectLight(p, n, ao);
-    vec3 direct = projectedCaustic(p, n) + sunlight * KEY_RADIANCE;
-    return repoPoolEmission(id) + material.albedo * (indirect * ao + direct);
+vec3 opaqueLight(int id, vec3 p, Hit hit, vec3 albedo, vec3 sunlight, out float ao) {
+    vec3 indirect = indirectLight(p, hit, ao);
+    vec3 direct = projectedCaustic(p, hit.normal) + sunlight * KEY_RADIANCE;
+    return repoPoolEmission(id) + albedo * (indirect * ao + direct);
 }
 
 struct RepoOpticalRay {
@@ -462,23 +490,19 @@ float reflectionCone(float roughness, float spread) {
     return rough2 * smoothstep(4.0 * pixel, 12.0 * pixel, rough2);
 }
 
-RepoMaterial opticalMaterial(int id, vec3 p, vec3 n, vec2 halfTile) {
-    vec3 worldPoint = galleryWorld(p);
+vec3 opticalAlbedo(int id, vec3 p, vec3 n, vec2 halfTile) {
+    if (repoPoolIsLight(id)) return POOL_LIGHT_ALBEDO[id - POOL_LIGHT_FIRST];
     vec3 worldNormal = normalToWorld(n);
+    vec2 uv = repoMaterialUv(galleryWorld(p), worldNormal);
     if (id == POOL_WALL_ID) {
-        RepoMaterial material = repoCeramicMaterial(4.0 * repoMaterialUv(worldPoint, worldNormal),
-            halfTile, worldNormal, vec4(0.0));
-        material.normal = n;
-        return material;
+        return repoCeramicMaterial(4.0 * uv, halfTile, worldNormal, vec4(0.0)).albedo;
     }
     if (id == POOL_MOSAIC_ID) {
-        vec2 q = repoMaterialUv(worldPoint, worldNormal) * POOL_MOSAIC_SCALE;
+        vec2 q = uv * POOL_MOSAIC_SCALE;
         vec2 h = halfTile * (POOL_MOSAIC_SCALE / 4.0);
-        RepoMaterial material = repoMosaicMaterial(q, h, worldNormal, repoMosaicTileRandom(q, h), vec4(0.0));
-        material.normal = n;
-        return material;
+        return repoMosaicMaterial(q, h, worldNormal, repoMosaicTileRandom(q, h), vec4(0.0)).albedo;
     }
-    return repoPoolSpecialMaterial(id, n);
+    return vec3(0.0);
 }
 
 RepoOpticalRay planeOpticRay(RepoOpticalRay ray, float t, vec3 normal, float eta) {
@@ -545,6 +569,7 @@ vec3 traceView(RepoOpticalRay ray, Hit hit, vec3 point, bool wet, RepoMaterial m
                PrimaryShadow receiver, vec2 coord, out ShadowState shadow, out vec3 anchor,
                out bool reflective, out vec3 diffuseFallback) {
     RepoOpticalRay view = ray;
+    ivec2 voxelOffset = voxelAtlasOrigin(textureSize(iChannel0, 0));
     vec3 color = vec3(0.0);
     vec3 weight = vec3(1.0);
     int kind = PATH_PRIMARY;
@@ -633,17 +658,20 @@ vec3 traceView(RepoOpticalRay ray, Hit hit, vec3 point, bool wet, RepoMaterial m
             ended = all(lessThanEqual(weight, vec3(0.0)));
         } else {
             vec3 p = point;
-            RepoMaterial surface = material;
+            vec3 albedo = material.albedo;
+            vec3 normal = material.normal;
+            ivec3 face = hit.cell + ivec3(normalToWorld(hit.normal));
             bool submerged = wet;
             float offset = surfaceEpsilon(hit.t);
             if (kind != PATH_PRIMARY) {
                 p = clampedSurfacePoint(ray.origin + ray.direction * hit.t, hit.normal, vec3(hit.cell), true);
                 float width = kind == PATH_SPECULAR ? hit.t * cone : 0.0;
-                surface = opticalMaterial(surfaceId, p, hit.normal, max(opticalHalfTile(ray, hit), vec2(4.0 * width)));
-                submerged = waterAt(iChannel0, p + hit.normal * 0.002);
+                albedo = opticalAlbedo(surfaceId, p, hit.normal, max(opticalHalfTile(ray, hit), vec2(4.0 * width)));
+                normal = hit.normal;
+                submerged = voxelWater(iChannel0, voxelOffset, face);
                 offset = 0.004;
             }
-            float ndl = submerged ? 0.0 : max(0.0, dot(surface.normal, SUN_DIRECTION));
+            float ndl = submerged ? 0.0 : max(0.0, dot(normal, SUN_DIRECTION));
             vec3 sunlight = vec3(0.0);
             if (ndl > 0.0) {
                 bool primary = kind == PATH_PRIMARY;
@@ -652,11 +680,10 @@ vec3 traceView(RepoOpticalRay ray, Hit hit, vec3 point, bool wet, RepoMaterial m
                 if (primary) shadow = sampleState;
             }
             float ao;
-            vec3 diffuse = opaqueLight(surfaceId, p, hit.normal, surface, sunlight, ao);
+            vec3 diffuse = opaqueLight(surfaceId, p, hit, albedo, sunlight, ao);
             if (kind == PATH_PRIMARY) diffuseFallback = weight * diffuse;
-            float lod = smoothstep(0.5, 2.0, hit.t * spread);
-            if (kind == PATH_PRIMARY && lod < 1.0 && material.specular > 0.0) {
-                vec3 normal = material.normal;
+            if (kind == PATH_PRIMARY && hit.t * spread < 2.0 && material.specular > 0.0) {
+                float lod = smoothstep(0.5, 2.0, hit.t * spread);
                 RepoReflection mirror = repoTileReflection(ray.direction, normal, material.roughness,
                     vec2(coord.x, iResolution.y - coord.y), uint(iFrame), spread, wet ? WATER_IOR : 1.0, 0u);
                 float fresnel = material.specular * mirror.weight * (1.0 - lod) *
@@ -673,7 +700,7 @@ vec3 traceView(RepoOpticalRay ray, Hit hit, vec3 point, bool wet, RepoMaterial m
                     ray = RepoOpticalRay(origin, direction, dx, dy,
                         reflectDifferential(ray.direction, ray.directionDx, normal, normalDx),
                         reflectDifferential(ray.direction, ray.directionDy, normal, normalDy));
-                    wet = waterAt(iChannel0, origin);
+                    wet = voxelWater(iChannel0, voxelOffset, face);
                     kind = PATH_SPECULAR;
                     ended = false;
                 }
@@ -907,7 +934,7 @@ void mainImage(out vec4 fragColor, in vec2 storageCoord) {
 
     bool moved = any(notEqual(view.position, prior.position)) || any(notEqual(view.basis[2], prior.basis[2]));
     vec2 velocity = vec2(0.0);
-    if (moved) {
+    if (moved && validMotion) {
         vec3 reprojection = hit.surface == SKY ? view.position + ray.direction * 65504.0
             : hit.surface == WATER ? anchor : view.position + ray.direction * hit.t;
         vec2 a = projected(view, reprojection, iResolution.xy, pixel);

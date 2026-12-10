@@ -636,15 +636,30 @@ vec4 causticSourceSpan(float sourceZ, ivec2 size, int tile) {
 }
 
 bool photonOccluded(vec3 start, vec3 ray, vec3 point, float distance, bool reflected) {
-    const vec2 coreZ = vec2(2.001, 31.999);
-    vec2 z = vec2(start.z, point.z);
-    if (reflected && ray.x > 0.01 && point.x <= 6.5 && point.y <= 5.0 && distance > 0.004 &&
-        all(greaterThan(z, vec2(coreZ.x))) && all(lessThan(z, vec2(coreZ.y)))) {
-        vec2 column = clamp((vec2(2.5, 3.5) - start.x) / ray.x,
-            vec2(0.002), vec2(distance - 0.002));
-        if (column.x >= column.y) return false;
-        vec2 crossing = start.z + ray.z * column;
-        float overlap = postOverlap(min(crossing.x, crossing.y), max(crossing.x, crossing.y), 1.0);
+    float nearZ = min(start.z, point.z);
+    float farZ = max(start.z, point.z);
+    if (reflected && ray.x > 0.01 && point.x <= INNER_WALL && point.y <= ROOF && distance > 0.004 &&
+        nearZ > 1.001 && nearZ < 41.999) {
+        vec2 time = vec2(0.002, distance - 0.002);
+        float overlap = -1.0;
+        if (farZ >= 31.999) {
+            float endZ = start.z + time.y * ray.z;
+            float cap = max(start.z + time.x * ray.z, endZ) - 41.0;
+            float roofEntry = max(time.x, (3.0 - start.y) / ray.y);
+            float ceiling = min((time.y - roofEntry) * ray.y, max(start.z + roofEntry * ray.z, endZ) - 33.0);
+            overlap = max(cap, ceiling);
+            if (overlap > 0.0002) return true;
+        }
+        vec2 column = clamp((vec2(2.5, 3.5) - start.x) / ray.x, time.xx, time.yy);
+        if (column.x < column.y) {
+            vec2 crossing = start.z + ray.z * column;
+            float lower = min(crossing.x, crossing.y);
+            if (lower < 39.5) {
+                float post = postOverlap(lower, min(max(crossing.x, crossing.y), 39.5), 1.0);
+                if (column.y - column.x <= 0.00001 && post >= -0.0002 && (nearZ < 2.001 || farZ >= 31.999)) overlap = 0.0;
+                else overlap = max(overlap, post);
+            }
+        }
         if (abs(overlap) > 0.0002) return overlap > 0.0;
     }
     return traceGallery(iChannel0, makeRay(start + ray * 0.002, ray),

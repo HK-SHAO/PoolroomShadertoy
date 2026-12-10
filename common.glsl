@@ -409,14 +409,10 @@ ivec2 giAtlasAvailable(ivec2 size) {
 
 const int NATIVE_GI_SLOTS = 5050;
 const int GI_OCCLUSION = 4;
-const int GI_SOURCE = GI_OCCLUSION + 1;
-const int GI_START = GI_SOURCE + 1;
-const int GI_BOUNCES = 12;
-const int GI_ITERATIONS = 192;
-const int GI_PUBLISH = GI_START + GI_ITERATIONS;
-const int GI_VISIBLE = GI_START + GI_BOUNCES;
-const int GI_SETTLED = GI_VISIBLE + 32;
-const int NATIVE_GI_REVISION = 270;
+const int GI_SOURCE = 5;
+const int GI_SETTLED = 13;
+const int GI_PUBLISH = 14;
+const int NATIVE_GI_REVISION = 271;
 const int NATIVE_GI_NEAR_ROWS = 42 * 8;
 const int NATIVE_GI_FAR_ROWS = 51 * 10 + 42 * 2;
 const int NATIVE_GI_ROWS = 6 * (NATIVE_GI_NEAR_ROWS + NATIVE_GI_FAR_ROWS);
@@ -796,8 +792,9 @@ float facadeShadow(vec3 p, vec3 sun, float margin, float spread) {
 
 bool opaqueAt(sampler2D atlas, ivec2 offset, ivec3 cell) {
     if (any(lessThan(cell, ivec3(0))) || any(greaterThanEqual(cell, ivec3(16, 16, 128)))) return false;
-    uint bits = columnMask(atlas, offset, cell.xy, cell.z >> 5).x;
-    return (bits & (1u << uint(cell.z & 31))) != 0u;
+    vec2 lanes = texelFetch(atlas, offset + ivec2(cell.x + 16 * (cell.z >> 5), cell.y), 0).xy;
+    uint bits = uint((cell.z & 16) == 0 ? lanes.x : lanes.y);
+    return (bits & (1u << uint(cell.z & 15))) != 0u;
 }
 
 float sourceAo(sampler2D atlas, vec3 p, vec3 normal) {
@@ -1559,15 +1556,11 @@ vec3 sunTransmittance(sampler2D atlas, vec3 p, vec3 sun) {
     const ivec3 upper = ivec3(12, 10, 95) - VOXEL_GRID_OFFSET;
     vec3 origin = galleryGrid(p);
     vec3 direction = vec3(-sun.x, sun.yz);
-    bvec3 parallel = equal(direction, vec3(0.0));
-    ivec3 front = ivec3(greaterThanEqual(direction, vec3(0.0)));
-    ivec3 step = 2 * front - 1;
-    vec3 inverse = vec3(step) / max(abs(direction), vec3(1e-20));
-    vec3 a = (vec3(lower) - origin) * inverse;
-    vec3 b = (vec3(upper) - origin) * inverse;
-    vec3 entry = mix(min(a, b), vec3(-FAR), parallel);
-    vec3 insideAxes = vec3(greaterThanEqual(origin, vec3(lower))) * vec3(lessThan(origin, vec3(upper)));
-    vec3 exit = mix(max(a, b), FAR * insideAxes, parallel);
+    const ivec3 front = ivec3(1, 1, 0);
+    const ivec3 step = ivec3(1, 1, -1);
+    vec3 inverse = 1.0 / direction;
+    vec3 entry = (vec3(lower.xy, upper.z) - origin) * inverse;
+    vec3 exit = (vec3(upper.xy, lower.z) - origin) * inverse;
     float t = max(0.0, max(entry.x, max(entry.y, entry.z)));
     float end = min(23.0, min(exit.x, min(exit.y, exit.z)));
     if (t >= end) return vec3(1.0);
@@ -1581,7 +1574,7 @@ vec3 sunTransmittance(sampler2D atlas, vec3 p, vec3 sun) {
     vec3 depth = vec3(0.0);
     float transmission = 1.0;
     bool insideGlass = false;
-    for (int i = 0; i < 48; ++i) {
+    for (int i = 0; i < 20; ++i) {
         bool inside = t < end && all(greaterThanEqual(cell, lower)) && all(lessThan(cell, upper));
         ivec3 world = cell + VOXEL_GRID_OFFSET;
         bool solid = inside && opaqueAt(atlas, offset, world);
@@ -1597,7 +1590,7 @@ vec3 sunTransmittance(sampler2D atlas, vec3 p, vec3 sun) {
         }
         if (!inside) break;
 
-        vec3 edge = mix((vec3(cell + front) - origin) * inverse, vec3(FAR), parallel);
+        vec3 edge = (vec3(cell + front) - origin) * inverse;
         float distance = min(edge.x, min(edge.y, edge.z));
         if (glass) depth += POOL_GLASS_ABSORPTION[pane - POOL_GLASS_FIRST] * max(min(end, distance) - t, 0.0);
         crossed = step * ivec3(lessThanEqual(edge, vec3(distance + voxelTie(distance))));
