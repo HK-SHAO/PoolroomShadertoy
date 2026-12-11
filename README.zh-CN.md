@@ -17,7 +17,8 @@
 </p>
 
 <p align="center">
-  <a href="#导入-shadertoy">导入 Shadertoy</a>
+  <strong><a href="https://www.shadertoy.com/view/7fjcW3">在 Shadertoy 体验 ↗</a></strong>
+  · <a href="#导入-shadertoy">从源码导入</a>
   · <a href="https://shao.fun/voxpool">体素池核原版 ↗</a>
   · <a href="README.md">English</a>
 </p>
@@ -29,6 +30,8 @@
 本项目把[体素池核（VOXPOOL）](https://shao.fun/voxpool)的泳池地图移植到了 Shadertoy。三个反馈缓冲区先把场景体素化，再实时渲染程序化瓷砖、体积云和水面光路。配乐由 Sound 页签实时合成，用八音盒音色演奏萨蒂的《第一号吉诺佩蒂》。场景准备好后，加载环淡出并开始约 57 秒的循环运镜。此时可移动、转向或点击画面接管镜头。
 
 ## 导入 Shadertoy
+
+[打开已发布的作品](https://www.shadertoy.com/view/7fjcW3)，直接进入泳池场景。
 
 1. 打开 [Shadertoy 新建页](https://www.shadertoy.com/new)，添加 **Common**、**Buffer A**、**Buffer B** 和 **Buffer C** 页签。
 2. 把各个源文件的完整内容粘贴到对应页签，并按下表设置输入。

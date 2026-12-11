@@ -17,7 +17,8 @@
 </p>
 
 <p align="center">
-  <a href="#run-in-shadertoy">Run in Shadertoy</a>
+  <strong><a href="https://www.shadertoy.com/view/7fjcW3">Explore on Shadertoy ↗</a></strong>
+  · <a href="#run-in-shadertoy">Import from source</a>
   · <a href="https://shao.fun/voxpool">Original VOXPOOL ↗</a>
   · <a href="README.zh-CN.md">简体中文</a>
 </p>
@@ -29,6 +30,8 @@
 This is a Shadertoy port of the Poolrooms map from [VOXPOOL](https://shao.fun/voxpool). Three feedback buffers voxelize the scene and render procedural tiles, volumetric clouds, and water optics in real time, and a Sound pass plays Erik Satie’s _Gymnopédie No. 1_ on a music box. The loading ring fades after the scene is ready, then a 57-second camera tour begins. Move, look, or click to take over.
 
 ## Run in Shadertoy
+
+[Open the published shader](https://www.shadertoy.com/view/7fjcW3) to explore the scene.
 
 1. Open [a new shader](https://www.shadertoy.com/new) and add the **Common**, **Buffer A**, **Buffer B**, and **Buffer C** tabs.
 2. Paste each source file into its tab and set the inputs as listed below.
